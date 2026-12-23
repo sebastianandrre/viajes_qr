@@ -17,7 +17,13 @@ def main() -> None:
         default=str(ROOT / "public" / "qr-valentina.png"),
         help="Ruta de salida del PNG",
     )
+    parser.add_argument("--fill", default="#6e1f3a", help="Color de los módulos QR")
+    parser.add_argument("--back", default="#f6e9e4", help="Color de fondo del QR")
     args = parser.parse_args()
+
+    url = args.url.strip()
+    if not url.startswith(("https://", "http://")):
+        raise SystemExit("La URL debe empezar con https:// o http://")
 
     qr = qrcode.QRCode(
         version=None,
@@ -25,10 +31,10 @@ def main() -> None:
         box_size=12,
         border=4,
     )
-    qr.add_data(args.url)
+    qr.add_data(url)
     qr.make(fit=True)
 
-    img = qr.make_image(fill_color="#be123c", back_color="#fff1f2")
+    img = qr.make_image(fill_color=args.fill, back_color=args.back)
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     img.save(out_path)
