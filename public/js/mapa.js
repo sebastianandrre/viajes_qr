@@ -1,6 +1,17 @@
 const STORAGE_KEY = 'viajes_valentina_v1';
 const DATA_URL = './data/continents-svg.json';
-const REGION_ORDER = ['Sudamérica', 'Centroamérica', 'Norteamérica', 'Europa'];
+const REGION_ORDER = [
+  'Sudamérica',
+  'Centroamérica',
+  'Norteamérica',
+  'Europa',
+  'Asia',
+  'Oceanía'
+];
+
+const ZOOM_MIN = 1;
+const ZOOM_MAX = 3;
+const ZOOM_STEP = 0.35;
 
 let mounted = false;
 
@@ -16,7 +27,7 @@ function saveState(state) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // Modo privado
+    // Ignorar en modo privado o si se excede la cuota
   }
 }
 
@@ -37,8 +48,25 @@ function ensureScaffold(panel) {
         <div id="continent-deck" class="continent-deck" aria-live="polite"></div>
         <button id="prev-region-btn" class="region-arrow prev" type="button" aria-label="Continente anterior">←</button>
         <button id="next-region-btn" class="region-arrow next" type="button" aria-label="Siguiente continente">→</button>
+        <div class="map-controls" aria-label="Controles de zoom">
+          <button id="zoom-in-btn" type="button" aria-label="Acercar mapa">+</button>
+          <button id="zoom-out-btn" type="button" aria-label="Alejar mapa">−</button>
+          <button id="zoom-reset-btn" type="button" aria-label="Restablecer zoom">1x</button>
+        </div>
       </div>`;
     regionsBar.after(stage);
+  } else {
+    const paper = stage.querySelector('.map-paper');
+    if (paper && !paper.querySelector('.map-controls')) {
+      const controls = document.createElement('div');
+      controls.className = 'map-controls';
+      controls.setAttribute('aria-label', 'Controles de zoom');
+      controls.innerHTML = `
+        <button id="zoom-in-btn" type="button" aria-label="Acercar mapa">+</button>
+        <button id="zoom-out-btn" type="button" aria-label="Alejar mapa">−</button>
+        <button id="zoom-reset-btn" type="button" aria-label="Restablecer zoom">1x</button>`;
+      paper.append(controls);
+    }
   }
 
   let directory = panel.querySelector('.countries-directory');
@@ -53,6 +81,9 @@ function ensureScaffold(panel) {
     deck: panel.querySelector('#continent-deck'),
     prevBtn: panel.querySelector('#prev-region-btn'),
     nextBtn: panel.querySelector('#next-region-btn'),
+    zoomInBtn: panel.querySelector('#zoom-in-btn'),
+    zoomOutBtn: panel.querySelector('#zoom-out-btn'),
+    zoomResetBtn: panel.querySelector('#zoom-reset-btn'),
     directory
   };
 }
@@ -64,7 +95,7 @@ function buildExtrusionSvg(region, continent, state, onSelect) {
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', `Mapa de ${region}`);
 
-  // Sombra proyectada en el suelo
+  // Sombra proyectada sobre el fondo
   const shadowGroup = document.createElementNS(ns, 'g');
   shadowGroup.setAttribute('transform', 'translate(0,16)');
   shadowGroup.setAttribute('opacity', '0.32');
@@ -76,7 +107,7 @@ function buildExtrusionSvg(region, continent, state, onSelect) {
   }
   svg.append(shadowGroup);
 
-  // Grosor lateral extruido (capas apiladas en un solo bloque para no desfasar fronteras)
+  // Grosor lateral extruido en bloque para mantener alineadas las fronteras
   const steps = 7;
   for (let s = steps; s >= 1; s--) {
     const layer = document.createElementNS(ns, 'g');
@@ -92,7 +123,7 @@ function buildExtrusionSvg(region, continent, state, onSelect) {
     svg.append(layer);
   }
 
-  // Tapa superior interactiva por país
+  // Superficie interactiva por país
   const surfaceGroup = document.createElementNS(ns, 'g');
   surfaceGroup.setAttribute('class', 'land');
 
@@ -109,7 +140,14 @@ function buildExtrusionSvg(region, continent, state, onSelect) {
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('d', item.d);
     g.append(path);
-    g.addEventListener('click', () => onSelect(item));
+    g.addEventListener('click', (e) => {
+      if (g.dataset.dragged === '1') {
+        g.dataset.dragged = '0';
+        return;
+      }
+      e.stopPropagation();
+      onSelect(item);
+    });
     surfaceGroup.append(g);
 
     const label = document.createElementNS(ns, 'text');
@@ -124,12 +162,30 @@ function buildExtrusionSvg(region, continent, state, onSelect) {
   return svg;
 }
 
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 export async function initMap() {
   const panel = document.getElementById('panel-mapa');
   if (!panel) return;
   if (mounted && panel.querySelector('.continent-sheet')) return;
 
-  const { regionsBar, deck, prevBtn, nextBtn, directory } = ensureScaffold(panel);
+  const {
+    regionsBar,
+    deck,
+    prevBtn,
+    nextBtn,
+    zoomInBtn,
+    zoomOutBtn,
+    zoomResetBtn,
+    directory
+  } = ensureScaffold(panel);
 
   let continentsData = null;
   try {
@@ -140,7 +196,8 @@ export async function initMap() {
   }
 
   if (!continentsData) {
-    deck.innerHTML = '<p style="padding:2rem;color:#1f2429">Genera <code>public/data/continents-svg.json</code> con <code>python3 scripts/build_continents_svg.py</code> para ver los continentes con costas reales.</p>';
+    deck.innerHTML =
+      '<p style="padding:2rem;color:#1f2429">Genera <code>public/data/continents-svg.json</code> con <code>python3 scripts/build_continents_svg.py</code> para ver los continentes con costas reales.</p>';
     return;
   }
 
@@ -148,10 +205,62 @@ export async function initMap() {
   const regions = REGION_ORDER.filter(r => continentsData[r]?.shapes?.length);
   let activeIndex = 0;
 
+  // Estado de zoom y paneo por lámina
+  const viewTransforms = regions.map(() => ({ scale: 1, tx: 0, ty: 0 }));
+
+  const clampPan = (sheet, vt) => {
+    if (vt.scale <= 1) {
+      vt.scale = 1;
+      vt.tx = 0;
+      vt.ty = 0;
+      return;
+    }
+    const maxX = (sheet.clientWidth * (vt.scale - 1)) / 2;
+    const maxY = (sheet.clientHeight * (vt.scale - 1)) / 2;
+    vt.tx = Math.max(-maxX, Math.min(maxX, vt.tx));
+    vt.ty = Math.max(-maxY, Math.min(maxY, vt.ty));
+  };
+
+  const applyTransform = (index = activeIndex) => {
+    const sheets = Array.from(deck.children);
+    sheets.forEach((sheet, i) => {
+      const svg = sheet.querySelector('svg');
+      const vt = viewTransforms[i] || { scale: 1, tx: 0, ty: 0 };
+      clampPan(sheet, vt);
+      if (svg) {
+        svg.style.transformOrigin = '50% 50%';
+        svg.style.transform = `translate(${vt.tx.toFixed(1)}px, ${vt.ty.toFixed(1)}px) scale(${vt.scale.toFixed(2)})`;
+        svg.classList.toggle('is-zoomed', vt.scale > 1);
+      }
+    });
+    const currentZoom = viewTransforms[activeIndex]?.scale || 1;
+    deck.style.scrollSnapType = currentZoom > 1 ? 'none' : 'x mandatory';
+    if (zoomOutBtn) zoomOutBtn.disabled = currentZoom <= ZOOM_MIN;
+    if (zoomInBtn) zoomInBtn.disabled = currentZoom >= ZOOM_MAX;
+    if (zoomResetBtn) zoomResetBtn.textContent = `${currentZoom.toFixed(1).replace(/\.0$/, '')}x`;
+  };
+
+  const setZoom = (deltaOrExact) => {
+    const vt = viewTransforms[activeIndex];
+    const sheet = deck.children[activeIndex];
+    if (!vt || !sheet) return;
+    const next = typeof deltaOrExact === 'number' && deltaOrExact === 1
+      ? 1
+      : Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, vt.scale + deltaOrExact));
+    vt.scale = Number(next.toFixed(2));
+    if (vt.scale === 1) {
+      vt.tx = 0;
+      vt.ty = 0;
+    }
+    applyTransform(activeIndex);
+  };
+
+  // Modal de país con estado, nota y fotos locales
   let dialog = document.getElementById('country-trip-dialog');
   if (!dialog) {
     dialog = document.createElement('dialog');
     dialog.id = 'country-trip-dialog';
+    dialog.className = 'mini';
     dialog.innerHTML = `
       <div class="country-modal-head">
         <span class="country-flag" id="m-flag"></span>
@@ -165,7 +274,14 @@ export async function initMap() {
       </div>
       <label class="trip-note-label" for="m-note">Recuerdo o plan</label>
       <textarea id="m-note" class="trip-note-input" rows="3" placeholder="Escribe una nota..."></textarea>
-      <div style="margin-top:.8rem;display:flex;gap:.5rem;justify-content:center">
+      <div style="margin-top:.75rem">
+        <label class="add-photo">
+          Agregar foto
+          <input id="m-photo-input" type="file" accept="image/*" multiple hidden />
+        </label>
+      </div>
+      <div id="m-photos" class="trip-photos"></div>
+      <div style="margin-top:.85rem;display:flex;gap:.5rem;justify-content:center">
         <button type="button" id="m-save">Guardar</button>
         <button type="button" id="m-close">Cerrar</button>
       </div>`;
@@ -173,12 +289,35 @@ export async function initMap() {
   }
 
   let currentCode = null;
+  let draftPhotos = [];
+
+  const renderDialogPhotos = () => {
+    const container = dialog.querySelector('#m-photos');
+    container.replaceChildren(...draftPhotos.map((src, idx) => {
+      const fig = document.createElement('figure');
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = 'Foto del destino';
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.textContent = 'Quitar';
+      del.onclick = () => {
+        draftPhotos.splice(idx, 1);
+        renderDialogPhotos();
+      };
+      fig.append(img, del);
+      return fig;
+    }));
+  };
+
   const openCountryModal = (item) => {
     currentCode = item.code;
     dialog.querySelector('#m-flag').textContent = item.flag;
     dialog.querySelector('#m-title').textContent = item.name;
-    const entry = state[item.code] || { status: 'none', note: '' };
+    const entry = state[item.code] || { status: 'none', note: '', photos: [] };
     dialog.querySelector('#m-note').value = entry.note || '';
+    draftPhotos = Array.isArray(entry.photos) ? [...entry.photos] : [];
+    renderDialogPhotos();
     dialog.querySelectorAll('[data-status]').forEach(btn => {
       btn.classList.toggle('is-active', btn.dataset.status === (entry.status || 'none'));
       btn.onclick = () => {
@@ -189,28 +328,103 @@ export async function initMap() {
     dialog.showModal();
   };
 
+  const photoInput = dialog.querySelector('#m-photo-input');
+  photoInput.onchange = async () => {
+    const files = Array.from(photoInput.files || []);
+    for (const file of files) {
+      try {
+        const dataUrl = await readFileAsDataUrl(file);
+        if (dataUrl) draftPhotos.push(dataUrl);
+      } catch {
+        // Ignorar archivo ilegible
+      }
+    }
+    photoInput.value = '';
+    renderDialogPhotos();
+  };
+
   dialog.querySelector('#m-close').onclick = () => dialog.close();
   dialog.querySelector('#m-save').onclick = () => {
     if (!currentCode) return;
     const chosen = dialog.querySelector('[data-status].is-active')?.dataset.status || 'none';
     const note = dialog.querySelector('#m-note').value.trim();
-    state[currentCode] = { status: chosen, note };
+    state[currentCode] = { status: chosen, note, photos: draftPhotos };
     saveState(state);
     dialog.close();
     renderAll();
   };
 
   const updateControls = () => {
-    regionsBar.querySelectorAll('button').forEach((btn, i) => btn.classList.toggle('on', i === activeIndex));
+    regionsBar.querySelectorAll('button').forEach((btn, i) => {
+      btn.classList.toggle('on', i === activeIndex);
+    });
     if (prevBtn) prevBtn.disabled = activeIndex === 0;
     if (nextBtn) nextBtn.disabled = activeIndex === regions.length - 1;
+    applyTransform(activeIndex);
   };
 
   const goToRegion = (index, smooth = true) => {
     activeIndex = Math.max(0, Math.min(regions.length - 1, index));
     const sheet = deck.children[activeIndex];
-    if (sheet) deck.scrollTo({ left: sheet.offsetLeft, behavior: smooth ? 'smooth' : 'auto' });
+    if (sheet) {
+      deck.scrollTo({ left: sheet.offsetLeft, behavior: smooth ? 'smooth' : 'auto' });
+    }
     updateControls();
+  };
+
+  const attachSheetPan = (sheet, index) => {
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
+    let startY = 0;
+    let baseTx = 0;
+    let baseTy = 0;
+
+    sheet.addEventListener('pointerdown', (e) => {
+      const vt = viewTransforms[index];
+      if (!vt || vt.scale <= 1) return;
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      baseTx = vt.tx;
+      baseTy = vt.ty;
+      sheet.setPointerCapture(e.pointerId);
+    });
+
+    sheet.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const vt = viewTransforms[index];
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.hypot(dx, dy) > 6) moved = true;
+      vt.tx = baseTx + dx;
+      vt.ty = baseTy + dy;
+      applyTransform(index);
+    });
+
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      if (sheet.hasPointerCapture(e.pointerId)) {
+        sheet.releasePointerCapture(e.pointerId);
+      }
+      if (moved) {
+        sheet.querySelectorAll('.country').forEach(c => {
+          c.dataset.dragged = '1';
+          setTimeout(() => { c.dataset.dragged = '0'; }, 80);
+        });
+      }
+    };
+
+    sheet.addEventListener('pointerup', endDrag);
+    sheet.addEventListener('pointercancel', endDrag);
+    sheet.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey && Math.abs(e.deltaY) < 4) return;
+      e.preventDefault();
+      activeIndex = index;
+      setZoom(e.deltaY < 0 ? 0.25 : -0.25);
+    }, { passive: false });
   };
 
   const renderAll = () => {
@@ -222,11 +436,12 @@ export async function initMap() {
       return btn;
     }));
 
-    deck.replaceChildren(...regions.map(region => {
+    deck.replaceChildren(...regions.map((region, idx) => {
       const sheet = document.createElement('div');
       sheet.className = 'continent-sheet';
       sheet.dataset.region = region;
       sheet.append(buildExtrusionSvg(region, continentsData[region], state, openCountryModal));
+      attachSheetPan(sheet, idx);
       return sheet;
     }));
 
@@ -257,6 +472,9 @@ export async function initMap() {
 
   prevBtn?.addEventListener('click', () => goToRegion(activeIndex - 1));
   nextBtn?.addEventListener('click', () => goToRegion(activeIndex + 1));
+  zoomInBtn?.addEventListener('click', () => setZoom(ZOOM_STEP));
+  zoomOutBtn?.addEventListener('click', () => setZoom(-ZOOM_STEP));
+  zoomResetBtn?.addEventListener('click', () => setZoom(1));
 
   let scrollTimer = null;
   deck.addEventListener('scroll', () => {
