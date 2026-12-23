@@ -15,9 +15,17 @@ const DEFAULT_PHOTOS = Array.from({ length: TOTAL_PHOTOS }, (_, idx) => {
 });
 
 function resolvePhotoSrc(entry) {
-  const raw = (entry?.src || entry?.url || entry?.path || entry?.file || '').trim();
+  const raw = String(entry?.src || entry?.url || entry?.path || entry?.file || '').trim();
   if (!raw) return '';
-  if (/^(https?:|data:|\/|\./i.test(raw)) return raw;
+  if (
+    raw.startsWith('http://') ||
+    raw.startsWith('https://') ||
+    raw.startsWith('data:') ||
+    raw.startsWith('/') ||
+    raw.startsWith('./')
+  ) {
+    return raw;
+  }
   return `./fotos/${raw.replace(/^\/+/, '')}`;
 }
 
