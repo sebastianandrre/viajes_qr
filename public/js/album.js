@@ -2,6 +2,8 @@ const DATA_URLS = ['./data.json', './data/fotos/manifest.json'];
 const TOTAL_PHOTOS = 30;
 const PER_PAGE = 5;
 const LAYOUT_CLASSES = ['', 'layout-2', 'layout-3'];
+// Pon en true si quieres que el orden cambie en cada carga; en false respeta el orden del JSON/lista
+const SHUFFLE_ORDER = false;
 
 const DEFAULT_PHOTOS = Array.from({ length: TOTAL_PHOTOS }, (_, idx) => {
   const num = idx + 1;
@@ -9,10 +11,18 @@ const DEFAULT_PHOTOS = Array.from({ length: TOTAL_PHOTOS }, (_, idx) => {
   const ext = num <= 15 ? 'jpg' : 'jpeg';
   return {
     file: `album/foto-${padded}.${ext}`,
-    caption: `Recuerdo ${num}`,
-    page: Math.floor(idx / PER_PAGE) + 1
+    caption: `Recuerdo ${num}`
   };
 });
+
+function shuffleArray(list) {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
 function resolvePhotoSrc(entry) {
   const raw = String(entry?.src || entry?.url || entry?.path || entry?.file || '').trim();
@@ -27,6 +37,17 @@ function resolvePhotoSrc(entry) {
     return raw;
   }
   return `./fotos/${raw.replace(/^\/+/, '')}`;
+}
+
+function buildFallbackCandidates(src) {
+  if (!src || src.startsWith('data:') || /^https?:/i.test(src)) return [];
+  const match = src.match(/^(.*)\.(jpe?g|png|webp)$/i);
+  if (!match) return [];
+  const base = match[1];
+  const currentExt = match[2].toLowerCase();
+  return ['jpg', 'jpeg', 'webp']
+    .filter((ext) => ext !== currentExt)
+    .map((ext) => `${base}.${ext}`);
 }
 
 async function loadAlbumPhotos() {
@@ -48,28 +69,37 @@ async function loadAlbumPhotos() {
   return DEFAULT_PHOTOS;
 }
 
-function groupByPage(photos) {
-  const map = new Map();
+function normalizeAndOrderPhotos(rawPhotos) {
+  const base = rawPhotos.length > 0 ? rawPhotos : DEFAULT_PHOTOS;
 
-  photos.forEach((item, index) => {
-    const pageNum = Number(item?.page) > 0
-      ? Math.floor(Number(item.page))
-      : Math.floor(index / PER_PAGE) + 1;
-    if (!map.has(pageNum)) map.set(pageNum, []);
-    map.get(pageNum).push({
-      src: resolvePhotoSrc(item),
-      caption: item?.caption || `Recuerdo ${index + 1}`
-    });
-  });
+  // Si alguna entrada trae `order` numérico, respétalo; si no, conserva el orden recibido
+  const withIndex = base.map((item, idx) => ({
+    item,
+    idx,
+    order: typeof item?.order === 'number' ? item.order : idx
+  }));
 
-  const maxPage = Math.max(
-    Math.ceil(TOTAL_PHOTOS / PER_PAGE),
-    ...Array.from(map.keys())
-  );
+  const hasExplicitOrder = base.some((item) => typeof item?.order === 'number');
+  const ordered = hasExplicitOrder
+    ? withIndex.sort((a, b) => a.order - b.order || a.idx - b.idx).map((x) => x.item)
+    : base;
 
+  const finalList = SHUFFLE_ORDER ? shuffleArray(ordered) : ordered;
+
+  return finalList.map((item, idx) => ({
+    src: resolvePhotoSrc(item),
+    caption: String(item?.caption || `Recuerdo ${idx + 1}`).trim()
+  }));
+}
+
+function groupIntoPages(photos) {
+  const totalPages = Math.max(1, Math.ceil(photos.length / PER_PAGE));
   const pages = [];
-  for (let p = 1; p <= maxPage; p++) {
-    pages.push({ page: p, items: map.get(p) || [] });
+  for (let p = 0; p < totalPages; p += 1) {
+    pages.push({
+      page: p + 1,
+      items: photos.slice(p * PER_PAGE, (p + 1) * PER_PAGE)
+    });
   }
   return pages;
 }
@@ -81,10 +111,10 @@ function openLightbox(photo) {
     dlg.id = 'album-photo-dialog';
     dlg.innerHTML = `
       <figure style="margin:0">
-        <img id="album-dlg-img" alt="" />
-        <figcaption id="album-dlg-cap"></figcaption>
+        <img id="album-dlg-img" alt="" style="max-width:100%;max-height:72dvh;object-fit:contain;border-radius:8px" />
+        <figcaption id="album-dlg-cap" style="margin-top:.5rem;text-align:center"></figcaption>
       </figure>
-      <div style="margin-top:.75rem">
+      <div style="margin-top:.75rem;display:flex;justify-content:center">
         <button type="button" id="album-dlg-close">Cerrar</button>
       </div>`;
     dlg.querySelector('#album-dlg-close').onclick = () => dlg.close();
@@ -128,11 +158,42 @@ function ensureAlbumContainers() {
   return { panel, book };
 }
 
+function attachImageWithFallback(card, photo, pageIdx, idx) {
+  const candidates = [photo.src, ...buildFallbackCandidates(photo.src)].filter(Boolean);
+  if (candidates.length === 0) {
+    const hueco = document.createElement('div');
+    hueco.className = 'hueco';
+    card.append(hueco);
+    return;
+  }
+
+  const img = document.createElement('img');
+  let attempt = 0;
+  img.src = candidates[0];
+  img.alt = photo.caption;
+  img.decoding = 'async';
+  if (pageIdx > 0 || idx > 1) img.loading = 'lazy';
+
+  img.addEventListener('error', () => {
+    attempt += 1;
+    if (attempt < candidates.length) {
+      img.src = candidates[attempt];
+      return;
+    }
+    const hueco = document.createElement('div');
+    hueco.className = 'hueco';
+    img.replaceWith(hueco);
+  });
+
+  card.append(img);
+}
+
 export async function initAlbum() {
   const { panel, book } = ensureAlbumContainers();
 
   const rawPhotos = await loadAlbumPhotos();
-  const pages = groupByPage(rawPhotos);
+  const photos = normalizeAndOrderPhotos(rawPhotos);
+  const pages = groupIntoPages(photos);
   const totalPages = pages.length;
 
   let nav =
@@ -159,18 +220,18 @@ export async function initAlbum() {
 
   const sheets = [];
 
-  // Portada
+  // Portada centrada
   const coverSheet = document.createElement('div');
   coverSheet.className = 'sheet is-active';
   coverSheet.innerHTML = `
     <div class="cover">
       <span class="eyebrow">18 años</span>
       <strong>Álbum de Valentina</strong>
-      <span class="eyebrow">${rawPhotos.length} recuerdos · ${totalPages} hojas</span>
+      <span class="eyebrow">${photos.length} recuerdos · ${totalPages} hojas</span>
     </div>`;
   sheets.push(coverSheet);
 
-  // Hojas 1..6
+  // Hojas con las fotos en el orden resuelto
   pages.forEach((pageObj, pageIdx) => {
     const sheet = document.createElement('div');
     sheet.className = 'sheet';
@@ -187,23 +248,7 @@ export async function initAlbum() {
       card.type = 'button';
       card.className = 'polaroid';
 
-      if (photo.src) {
-        const img = document.createElement('img');
-        img.src = photo.src;
-        img.alt = photo.caption;
-        img.decoding = 'async';
-        if (pageIdx > 0 || idx > 1) img.loading = 'lazy';
-        img.addEventListener('error', () => {
-          const hueco = document.createElement('div');
-          hueco.className = 'hueco';
-          img.replaceWith(hueco);
-        }, { once: true });
-        card.append(img);
-      } else {
-        const hueco = document.createElement('div');
-        hueco.className = 'hueco';
-        card.append(hueco);
-      }
+      attachImageWithFallback(card, photo, pageIdx, idx);
 
       const cap = document.createElement('span');
       cap.textContent = photo.caption;
