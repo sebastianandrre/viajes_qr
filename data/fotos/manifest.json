@@ -1,3 +1,34 @@
 {
-  "photos": []
+  "photos": [
+    { "file": "album/foto-01.jpg", "caption": "Recuerdo 1", "page": 1 },
+    { "file": "album/foto-02.jpg", "caption": "Recuerdo 2", "page": 1 },
+    { "file": "album/foto-03.jpg", "caption": "Recuerdo 3", "page": 1 },
+    { "file": "album/foto-04.jpg", "caption": "Recuerdo 4", "page": 1 },
+    { "file": "album/foto-05.jpg", "caption": "Recuerdo 5", "page": 1 },
+    { "file": "album/foto-06.jpg", "caption": "Recuerdo 6", "page": 2 },
+    { "file": "album/foto-07.jpg", "caption": "Recuerdo 7", "page": 2 },
+    { "file": "album/foto-08.jpg", "caption": "Recuerdo 8", "page": 2 },
+    { "file": "album/foto-09.jpg", "caption": "Recuerdo 9", "page": 2 },
+    { "file": "album/foto-10.jpg", "caption": "Recuerdo 10", "page": 2 },
+    { "file": "album/foto-11.jpg", "caption": "Recuerdo 11", "page": 3 },
+    { "file": "album/foto-12.jpg", "caption": "Recuerdo 12", "page": 3 },
+    { "file": "album/foto-13.jpg", "caption": "Recuerdo 13", "page": 3 },
+    { "file": "album/foto-14.jpg", "caption": "Recuerdo 14", "page": 3 },
+    { "file": "album/foto-15.jpg", "caption": "Recuerdo 15", "page": 3 },
+    { "file": "album/foto-16.jpeg", "caption": "Recuerdo 16", "page": 4 },
+    { "file": "album/foto-17.jpeg", "caption": "Recuerdo 17", "page": 4 },
+    { "file": "album/foto-18.jpeg", "caption": "Recuerdo 18", "page": 4 },
+    { "file": "album/foto-19.jpeg", "caption": "Recuerdo 19", "page": 4 },
+    { "file": "album/foto-20.jpeg", "caption": "Recuerdo 20", "page": 4 },
+    { "file": "album/foto-21.jpeg", "caption": "Recuerdo 21", "page": 5 },
+    { "file": "album/foto-22.jpeg", "caption": "Recuerdo 22", "page": 5 },
+    { "file": "album/foto-23.jpeg", "caption": "Recuerdo 23", "page": 5 },
+    { "file": "album/foto-24.jpeg", "caption": "Recuerdo 24", "page": 5 },
+    { "file": "album/foto-25.jpeg", "caption": "Recuerdo 25", "page": 5 },
+    { "file": "album/foto-26.jpeg", "caption": "Recuerdo 26", "page": 6 },
+    { "file": "album/foto-27.jpeg", "caption": "Recuerdo 27", "page": 6 },
+    { "file": "album/foto-28.jpeg", "caption": "Recuerdo 28", "page": 6 },
+    { "file": "album/foto-29.jpeg", "caption": "Recuerdo 29", "page": 6 },
+    { "file": "album/foto-30.jpeg", "caption": "Recuerdo 30", "page": 6 }
+  ]
 }

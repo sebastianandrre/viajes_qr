@@ -1,72 +1,243 @@
-const PAGES = 3, EMPTY_PER_PAGE = 6;
+const DATA_URLS = ['./data.json', './data/fotos/manifest.json'];
+const TOTAL_PHOTOS = 30;
+const PER_PAGE = 5;
+const LAYOUT_CLASSES = ['', 'layout-2', 'layout-3'];
 
-export function initAlbum(photos = []) {
-  const root = document.getElementById('album-grid');
-  const box = document.createElement('dialog');
-  box.innerHTML = '<figure><img id="lightbox-img" alt=""><figcaption id="lightbox-caption"></figcaption></figure><form method="dialog"><button>Cerrar</button></form>';
-  document.body.append(box);
-  const img = box.querySelector('img'), cap = box.querySelector('figcaption');
-  box.addEventListener('click', e => { if (e.target === box) box.close(); });
+const DEFAULT_PHOTOS = Array.from({ length: TOTAL_PHOTOS }, (_, idx) => {
+  const num = idx + 1;
+  const padded = String(num).padStart(2, '0');
+  const ext = num <= 15 ? 'jpg' : 'jpeg';
+  return {
+    file: `album/foto-${padded}.${ext}`,
+    caption: `Recuerdo ${num}`,
+    page: Math.floor(idx / PER_PAGE) + 1
+  };
+});
 
-  const el = (tag, cls, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
-
-  function card(f) {
-    const o = typeof f === 'string' ? { src: f } : f;
-    let src = o.src || o.archivo || o.file || o.url || '';
-    if (src && !src.includes('/')) src = './fotos/' + src;
-    const title = o.titulo || o.title || o.caption || o.pie || '';
-    const b = el('button', 'polaroid'); b.type = 'button';
-    if (!src) { b.append(el('div', 'hueco'), el('span', '', title)); b.disabled = true; return b; }
-    const pic = Object.assign(new Image(), { loading: 'lazy', alt: title || 'Recuerdo', src });
-    b.append(pic, el('span', '', title));
-    b.onclick = () => { img.src = src; img.alt = pic.alt; cap.textContent = title; box.showModal(); };
-    return b;
-  }
-
-  const list = photos.length ? photos
-    : Array.from({ length: PAGES * EMPTY_PER_PAGE }, (_, i) => ({ titulo: 'Foto ' + (i + 1) }));
-  const per = Math.ceil(list.length / PAGES);
-
-  const book = el('div', 'book');
-  const cover = el('button', 'sheet cover'); cover.type = 'button';
-  cover.append(el('strong', '', 'El inicio de nuestra Historia'), el('small', '', 'Toca para abrir'));
-  const sheets = [cover];
-  for (let i = 0; i < PAGES; i++) {
-    const page = el('div', 'sheet page'), grid = el('div', `page-grid layout-${i + 1}`);
-    grid.append(...list.slice(i * per, (i + 1) * per).map(card));
-    page.append(grid, el('small', 'folio', `Página ${i + 1} de ${PAGES}`));
-    sheets.push(page);
-  }
-  book.append(...sheets);
-
-  const nav = el('div', 'book-nav');
-  const prev = el('button', '', 'Anterior'), next = el('button', '', 'Siguiente');
-  prev.type = next.type = 'button';
-  nav.append(prev, next);
-  const left = el('div', 'album-book');
-  left.append(book, nav);
-  root.replaceChildren(left);
-
-  let at = 0; // 0 = portada cerrada
-  function go(n) {
-    at = Math.max(0, Math.min(PAGES, n));
-    sheets.forEach((s, i) => {
-      s.style.zIndex = sheets.length - i;
-      s.classList.toggle('turned', i < at);
-      s.inert = i !== at;
-    });
-    nav.style.visibility = at ? 'visible' : 'hidden';
-    prev.textContent = at === 1 ? 'Cerrar álbum' : 'Anterior';
-    next.disabled = at === PAGES;
-  }
-  cover.onclick = () => go(1);
-  prev.onclick = () => go(at - 1);
-  next.onclick = () => go(at + 1);
-  let x0 = null; // deslizar con el dedo
-  book.addEventListener('pointerdown', e => { x0 = e.clientX; });
-  book.addEventListener('pointerup', e => {
-    const dx = x0 === null ? 0 : e.clientX - x0; x0 = null;
-    if (Math.abs(dx) > 50) go(at + (dx < 0 ? 1 : -1));
-  });
-  go(0);
+function resolvePhotoSrc(entry) {
+  const raw = (entry?.src || entry?.url || entry?.path || entry?.file || '').trim();
+  if (!raw) return '';
+  if (/^(https?:|data:|\/|\./i.test(raw)) return raw;
+  return `./fotos/${raw.replace(/^\/+/, '')}`;
 }
+
+async function loadAlbumPhotos() {
+  for (const url of DATA_URLS) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const list = Array.isArray(data?.photos)
+        ? data.photos
+        : Array.isArray(data?.album)
+          ? data.album
+          : null;
+      if (list && list.length > 0) return list;
+    } catch {
+      // Probar siguiente fuente o fallback
+    }
+  }
+  return DEFAULT_PHOTOS;
+}
+
+function groupByPage(photos) {
+  const map = new Map();
+
+  photos.forEach((item, index) => {
+    const pageNum = Number(item?.page) > 0
+      ? Math.floor(Number(item.page))
+      : Math.floor(index / PER_PAGE) + 1;
+    if (!map.has(pageNum)) map.set(pageNum, []);
+    map.get(pageNum).push({
+      src: resolvePhotoSrc(item),
+      caption: item?.caption || `Recuerdo ${index + 1}`
+    });
+  });
+
+  const maxPage = Math.max(
+    Math.ceil(TOTAL_PHOTOS / PER_PAGE),
+    ...Array.from(map.keys())
+  );
+
+  const pages = [];
+  for (let p = 1; p <= maxPage; p++) {
+    pages.push({ page: p, items: map.get(p) || [] });
+  }
+  return pages;
+}
+
+function openLightbox(photo) {
+  let dlg = document.getElementById('album-photo-dialog');
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'album-photo-dialog';
+    dlg.innerHTML = `
+      <figure style="margin:0">
+        <img id="album-dlg-img" alt="" />
+        <figcaption id="album-dlg-cap"></figcaption>
+      </figure>
+      <div style="margin-top:.75rem">
+        <button type="button" id="album-dlg-close">Cerrar</button>
+      </div>`;
+    dlg.querySelector('#album-dlg-close').onclick = () => dlg.close();
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg) dlg.close();
+    });
+    document.body.append(dlg);
+  }
+  dlg.querySelector('#album-dlg-img').src = photo.src;
+  dlg.querySelector('#album-dlg-img').alt = photo.caption;
+  dlg.querySelector('#album-dlg-cap').textContent = photo.caption;
+  dlg.showModal();
+}
+
+export async function initAlbum() {
+  const panel = document.getElementById('panel-album');
+  const book = panel?.querySelector('.book') || document.querySelector('.book');
+  if (!book) return;
+
+  const rawPhotos = await loadAlbumPhotos();
+  const pages = groupByPage(rawPhotos);
+  const totalPages = pages.length;
+
+  let nav = panel?.querySelector('.book-nav') || book.parentElement?.querySelector('.book-nav');
+  if (!nav) {
+    nav = document.createElement('div');
+    nav.className = 'book-nav';
+    nav.innerHTML = `
+      <button type="button" id="album-prev-btn">Anterior</button>
+      <button type="button" id="album-next-btn">Siguiente</button>`;
+    book.after(nav);
+  }
+
+  const prevBtn = nav.querySelector('#album-prev-btn') || nav.firstElementChild;
+  const nextBtn = nav.querySelector('#album-next-btn') || nav.lastElementChild;
+
+  const sheets = [];
+
+  // Portada
+  const coverSheet = document.createElement('div');
+  coverSheet.className = 'sheet';
+  coverSheet.innerHTML = `
+    <div class="cover">
+      <span class="eyebrow">18 años</span>
+      <strong>Álbum de Valentina</strong>
+      <span class="eyebrow">${rawPhotos.length} recuerdos · ${totalPages} hojas</span>
+    </div>`;
+  sheets.push(coverSheet);
+
+  // Hojas 1..6 (o las que indique el JSON)
+  pages.forEach((pageObj, pageIdx) => {
+    const sheet = document.createElement('div');
+    sheet.className = 'sheet';
+
+    const pageEl = document.createElement('div');
+    pageEl.className = 'page';
+
+    const grid = document.createElement('div');
+    const layoutMod = LAYOUT_CLASSES[pageIdx % LAYOUT_CLASSES.length];
+    grid.className = layoutMod ? `page-grid ${layoutMod}` : 'page-grid';
+
+    pageObj.items.forEach((photo, idx) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'polaroid';
+
+      if (photo.src) {
+        const img = document.createElement('img');
+        img.src = photo.src;
+        img.alt = photo.caption;
+        img.decoding = 'async';
+        if (pageIdx > 0 || idx > 1) img.loading = 'lazy';
+        img.addEventListener('error', () => {
+          const hueco = document.createElement('div');
+          hueco.className = 'hueco';
+          img.replaceWith(hueco);
+        }, { once: true });
+        card.append(img);
+      } else {
+        const hueco = document.createElement('div');
+        hueco.className = 'hueco';
+        card.append(hueco);
+      }
+
+      const cap = document.createElement('span');
+      cap.textContent = photo.caption;
+      card.append(cap);
+
+      card.addEventListener('click', () => {
+        if (photo.src) openLightbox(photo);
+      });
+
+      grid.append(card);
+    });
+
+    const folio = document.createElement('div');
+    folio.className = 'folio';
+    folio.textContent = `Página ${pageObj.page} de ${totalPages}`;
+
+    pageEl.append(grid, folio);
+    sheet.append(pageEl);
+    sheets.push(sheet);
+  });
+
+  // Apilado inverso para que la portada quede arriba
+  const totalSheets = sheets.length;
+  sheets.forEach((sheet, i) => {
+    sheet.style.zIndex = String(totalSheets - i);
+  });
+  book.replaceChildren(...sheets);
+
+  let turnedCount = 0;
+
+  const syncBook = () => {
+    sheets.forEach((sheet, i) => {
+      sheet.classList.toggle('turned', i < turnedCount);
+    });
+    if (prevBtn) prevBtn.disabled = turnedCount === 0;
+    if (nextBtn) nextBtn.disabled = turnedCount >= totalSheets - 1;
+  };
+
+  if (prevBtn) {
+    prevBtn.onclick = () => {
+      if (turnedCount > 0) {
+        turnedCount -= 1;
+        syncBook();
+      }
+    };
+  }
+
+  if (nextBtn) {
+    nextBtn.onclick = () => {
+      if (turnedCount < totalSheets - 1) {
+        turnedCount += 1;
+        syncBook();
+      }
+    };
+  }
+
+  // Swipe horizontal en iPhone 15 para pasar hoja
+  let touchStartX = 0;
+  book.addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches[0]?.clientX || 0;
+  }, { passive: true });
+
+  book.addEventListener('touchend', (e) => {
+    const endX = e.changedTouches[0]?.clientX || 0;
+    const dx = endX - touchStartX;
+    if (Math.abs(dx) < 45) return;
+    if (dx < 0 && turnedCount < totalSheets - 1) {
+      turnedCount += 1;
+      syncBook();
+    } else if (dx > 0 && turnedCount > 0) {
+      turnedCount -= 1;
+      syncBook();
+    }
+  }, { passive: true });
+
+  syncBook();
+}
+
+export const initAlbumView = initAlbum;
+export const renderAlbum = initAlbum;
+export default initAlbum;
