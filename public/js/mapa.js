@@ -1,56 +1,6 @@
 const STORAGE_KEY = 'viajes_valentina_v1';
-
-const REGION_ORDER = [
-  'Sudamérica',
-  'Centroamérica',
-  'Norteamérica',
-  'Europa'
-];
-
-const DEFAULT_CONTINENTS = {
-  Sudamérica: {
-    viewBox: '0 0 420 520',
-    shapes: [
-      { code: 'CL', name: 'Chile', flag: '🇨🇱', x: 145, y: 390, d: 'M158 250 L170 250 L152 478 L138 476 Z' },
-      { code: 'AR', name: 'Argentina', flag: '🇦🇷', x: 195, y: 385, d: 'M170 250 L238 278 L212 458 L152 478 Z' },
-      { code: 'BR', name: 'Brasil', flag: '🇧🇷', x: 278, y: 215, d: 'M182 110 L315 112 L382 195 L320 315 L238 278 L175 190 Z' },
-      { code: 'PE', name: 'Perú', flag: '🇵🇪', x: 138, y: 220, d: 'M116 155 L175 190 L165 265 L112 225 Z' },
-      { code: 'CO', name: 'Colombia', flag: '🇨🇴', x: 148, y: 120, d: 'M122 65 L192 85 L175 155 L116 135 Z' },
-      { code: 'UY', name: 'Uruguay', flag: '🇺🇾', x: 256, y: 368, d: 'M238 345 L275 352 L264 388 L232 378 Z' }
-    ]
-  },
-  Centroamérica: {
-    viewBox: '0 0 520 360',
-    shapes: [
-      { code: 'GT', name: 'Guatemala', flag: '🇬🇹', x: 135, y: 135, d: 'M85 110 L165 95 L168 155 L112 162 Z' },
-      { code: 'BZ', name: 'Belice', flag: '🇧🇿', x: 185, y: 105, d: 'M165 95 L198 92 L202 142 L168 145 Z' },
-      { code: 'HN', name: 'Honduras', flag: '🇭🇳', x: 225, y: 150, d: 'M168 145 L285 132 L272 178 L195 174 Z' },
-      { code: 'SV', name: 'El Salvador', flag: '🇸🇻', x: 175, y: 185, d: 'M148 165 L198 168 L192 198 L145 192 Z' },
-      { code: 'NI', name: 'Nicaragua', flag: '🇳🇮', x: 265, y: 205, d: 'M208 178 L312 176 L295 236 L225 228 Z' },
-      { code: 'CR', name: 'Costa Rica', flag: '🇨🇷', x: 325, y: 265, d: 'M295 236 L362 252 L352 292 L288 278 Z' },
-      { code: 'PA', name: 'Panamá', flag: '🇵🇦', x: 415, y: 302, d: 'M362 272 L478 286 L468 322 L354 306 Z' }
-    ]
-  },
-  Norteamérica: {
-    viewBox: '0 0 540 420',
-    shapes: [
-      { code: 'CA', name: 'Canadá', flag: '🇨🇦', x: 245, y: 120, d: 'M75 75 L340 42 L410 120 L355 195 L130 185 Z' },
-      { code: 'US', name: 'Estados Unidos', flag: '🇺🇸', x: 255, y: 245, d: 'M110 190 L425 195 L408 292 L152 288 Z' },
-      { code: 'MX', name: 'México', flag: '🇲🇽', x: 215, y: 338, d: 'M152 288 L285 302 L322 365 L235 376 Z' }
-    ]
-  },
-  Europa: {
-    viewBox: '0 0 520 420',
-    shapes: [
-      { code: 'IS', name: 'Islandia', flag: '🇮🇸', x: 105, y: 92, d: 'M72 78 L138 74 L132 112 L78 108 Z' },
-      { code: 'GB', name: 'Reino Unido', flag: '🇬🇧', x: 175, y: 185, d: 'M150 142 L202 138 L208 228 L152 224 Z' },
-      { code: 'ES', name: 'España', flag: '🇪🇸', x: 145, y: 315, d: 'M102 278 L192 276 L186 348 L104 342 Z' },
-      { code: 'FR', name: 'Francia', flag: '🇫🇷', x: 218, y: 255, d: 'M186 222 L262 218 L256 292 L192 286 Z' },
-      { code: 'IT', name: 'Italia', flag: '🇮🇹', x: 295, y: 318, d: 'M268 272 L308 278 L338 356 L306 364 Z' },
-      { code: 'DE', name: 'Alemania', flag: '🇩🇪', x: 278, y: 212, d: 'M252 178 L312 178 L308 248 L254 246 Z' }
-    ]
-  }
-};
+const DATA_URL = './data/continents-svg.json';
+const REGION_ORDER = ['Sudamérica', 'Centroamérica', 'Norteamérica', 'Europa'];
 
 let mounted = false;
 
@@ -66,7 +16,7 @@ function saveState(state) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // Ignorar en modo privado
+    // Modo privado
   }
 }
 
@@ -114,12 +64,35 @@ function buildExtrusionSvg(region, continent, state, onSelect) {
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', `Mapa de ${region}`);
 
+  // Sombra proyectada en el suelo
   const shadowGroup = document.createElementNS(ns, 'g');
-  shadowGroup.setAttribute('class', 'map-shadow-layer');
+  shadowGroup.setAttribute('transform', 'translate(0,16)');
+  shadowGroup.setAttribute('opacity', '0.32');
+  for (const item of continent.shapes) {
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', item.d);
+    p.setAttribute('fill', '#11161c');
+    shadowGroup.append(p);
+  }
+  svg.append(shadowGroup);
 
-  const extrudeGroup = document.createElementNS(ns, 'g');
-  extrudeGroup.setAttribute('class', 'extrusion-layer');
+  // Grosor lateral extruido (capas apiladas en un solo bloque para no desfasar fronteras)
+  const steps = 7;
+  for (let s = steps; s >= 1; s--) {
+    const layer = document.createElementNS(ns, 'g');
+    const dy = (s * 1.6).toFixed(1);
+    const tone = Math.round(92 + (steps - s) * 14);
+    layer.setAttribute('transform', `translate(0,${dy})`);
+    layer.setAttribute('fill', `rgb(${tone},${tone + 4},${tone + 8})`);
+    for (const item of continent.shapes) {
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', item.d);
+      layer.append(p);
+    }
+    svg.append(layer);
+  }
 
+  // Tapa superior interactiva por país
   const surfaceGroup = document.createElementNS(ns, 'g');
   surfaceGroup.setAttribute('class', 'land');
 
@@ -128,20 +101,16 @@ function buildExtrusionSvg(region, continent, state, onSelect) {
   for (const item of continent.shapes) {
     const status = state[item.code]?.status || 'none';
 
-    const extPath = document.createElementNS(ns, 'path');
-    extPath.setAttribute('d', item.d);
-    extrudeGroup.append(extPath);
-
-    const countryG = document.createElementNS(ns, 'g');
-    countryG.setAttribute('class', `country status-${status}`);
-    countryG.setAttribute('data-country', item.code);
-    countryG.style.cursor = 'pointer';
+    const g = document.createElementNS(ns, 'g');
+    g.setAttribute('class', `country status-${status}`);
+    g.setAttribute('data-country', item.code);
+    g.style.cursor = 'pointer';
 
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('d', item.d);
-    countryG.append(path);
-    countryG.addEventListener('click', () => onSelect(item));
-    surfaceGroup.append(countryG);
+    g.append(path);
+    g.addEventListener('click', () => onSelect(item));
+    surfaceGroup.append(g);
 
     const label = document.createElementNS(ns, 'text');
     label.setAttribute('class', `map-label status-${status}`);
@@ -151,19 +120,32 @@ function buildExtrusionSvg(region, continent, state, onSelect) {
     labelGroup.append(label);
   }
 
-  shadowGroup.append(extrudeGroup, surfaceGroup);
-  svg.append(shadowGroup, labelGroup);
+  svg.append(surfaceGroup, labelGroup);
   return svg;
 }
 
-export function initMap() {
+export async function initMap() {
   const panel = document.getElementById('panel-mapa');
   if (!panel) return;
   if (mounted && panel.querySelector('.continent-sheet')) return;
 
   const { regionsBar, deck, prevBtn, nextBtn, directory } = ensureScaffold(panel);
+
+  let continentsData = null;
+  try {
+    const res = await fetch(DATA_URL, { cache: 'no-store' });
+    if (res.ok) continentsData = await res.json();
+  } catch {
+    continentsData = null;
+  }
+
+  if (!continentsData) {
+    deck.innerHTML = '<p style="padding:2rem;color:#1f2429">Genera <code>public/data/continents-svg.json</code> con <code>python3 scripts/build_continents_svg.py</code> para ver los continentes con costas reales.</p>';
+    return;
+  }
+
   const state = loadState();
-  const regions = REGION_ORDER.filter(r => DEFAULT_CONTINENTS[r]);
+  const regions = REGION_ORDER.filter(r => continentsData[r]?.shapes?.length);
   let activeIndex = 0;
 
   let dialog = document.getElementById('country-trip-dialog');
@@ -186,8 +168,7 @@ export function initMap() {
       <div style="margin-top:.8rem;display:flex;gap:.5rem;justify-content:center">
         <button type="button" id="m-save">Guardar</button>
         <button type="button" id="m-close">Cerrar</button>
-      </div>
-    `;
+      </div>`;
     document.body.append(dialog);
   }
 
@@ -220,9 +201,7 @@ export function initMap() {
   };
 
   const updateControls = () => {
-    regionsBar.querySelectorAll('button').forEach((btn, i) => {
-      btn.classList.toggle('on', i === activeIndex);
-    });
+    regionsBar.querySelectorAll('button').forEach((btn, i) => btn.classList.toggle('on', i === activeIndex));
     if (prevBtn) prevBtn.disabled = activeIndex === 0;
     if (nextBtn) nextBtn.disabled = activeIndex === regions.length - 1;
   };
@@ -230,9 +209,7 @@ export function initMap() {
   const goToRegion = (index, smooth = true) => {
     activeIndex = Math.max(0, Math.min(regions.length - 1, index));
     const sheet = deck.children[activeIndex];
-    if (sheet) {
-      deck.scrollTo({ left: sheet.offsetLeft, behavior: smooth ? 'smooth' : 'auto' });
-    }
+    if (sheet) deck.scrollTo({ left: sheet.offsetLeft, behavior: smooth ? 'smooth' : 'auto' });
     updateControls();
   };
 
@@ -249,7 +226,7 @@ export function initMap() {
       const sheet = document.createElement('div');
       sheet.className = 'continent-sheet';
       sheet.dataset.region = region;
-      sheet.append(buildExtrusionSvg(region, DEFAULT_CONTINENTS[region], state, openCountryModal));
+      sheet.append(buildExtrusionSvg(region, continentsData[region], state, openCountryModal));
       return sheet;
     }));
 
@@ -261,7 +238,7 @@ export function initMap() {
       const grid = document.createElement('div');
       grid.className = 'country-grid';
 
-      for (const item of DEFAULT_CONTINENTS[region].shapes) {
+      for (const item of continentsData[region].shapes) {
         const status = state[item.code]?.status || 'none';
         const chip = document.createElement('button');
         chip.type = 'button';
