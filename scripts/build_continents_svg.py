@@ -121,6 +121,7 @@ NAME_ES_FALLBACK: dict[str, str] = {
     "CHN": "China", "MNG": "Mongolia", "KOR": "Corea del Sur", "PRK": "Corea del Norte",
     "JPN": "Japón", "KAZ": "Kazajistán", "UZB": "Uzbekistán", "TKM": "Turkmenistán",
     "KGZ": "Kirguistán", "TJK": "Tayikistán", "RUS": "Rusia",
+    "TLS": "Timor Oriental", "BRN": "Brunéi", "SGP": "Singapur",
     # Oceanía
     "AUS": "Australia", "NZL": "Nueva Zelanda", "PNG": "Papúa Nueva Guinea",
     "FJI": "Fiyi", "SLB": "Islas Salomón", "VUT": "Vanuatu", "NCL": "Nueva Caledonia",
