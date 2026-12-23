@@ -52,9 +52,20 @@
 
       <section id="panel-mapa" class="panel" role="tabpanel">
         <h2>Nuestro viaje</h2>
-        <p class="map-note">Empieza en Chile. Toca un pin.</p>
+        <p class="map-note">Empezamos en Sudamérica. Desliza o usa las flechas.</p>
         <div class="regions"></div>
-        <div class="map-paper"></div>
+        <div class="map-stage">
+          <div class="map-paper">
+            <div id="continent-deck" class="continent-deck" aria-live="polite"></div>
+            <button id="prev-region-btn" class="region-arrow prev" type="button" aria-label="Continente anterior">
+              ←
+            </button>
+            <button id="next-region-btn" class="region-arrow next" type="button" aria-label="Siguiente continente">
+              →
+            </button>
+          </div>
+        </div>
+        <div class="countries-directory"></div>
       </section>
 
       <section id="panel-carta" class="panel" role="tabpanel">
