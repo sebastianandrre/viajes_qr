@@ -1,26 +1,6 @@
 const PAGES = 3, EMPTY_PER_PAGE = 6;
-// Pega aquí el enlace de Spotify de su canción, o una ruta como './audio/cancion.mp3'
-const CANCION = 'https://open.spotify.com/intl-es/track/5LQtm0sJK8IgIlweuu4yD3?si=6f1e5b8f72e645b6';
 
-function songCard(url) {
-  const box = document.createElement('aside');
-  box.className = 'song';
-  box.innerHTML = '<div class="disco"></div><h3>Nuestra canción</h3>';
-  const id = url.match(/spotify\.com\/(?:intl-\w+\/)?track\/(\w+)/)?.[1];
-  if (id) {
-    const frame = document.createElement('iframe');
-    Object.assign(frame, { src: 'https://open.spotify.com/embed/track/' + id, title: 'Nuestra canción', allow: 'encrypted-media' });
-    box.append(frame);
-  } else if (url) {
-    const audio = Object.assign(document.createElement('audio'), { src: url, controls: true, loop: true });
-    audio.onplay = () => box.classList.add('playing');
-    audio.onpause = () => box.classList.remove('playing');
-    box.append(audio);
-  } else box.append('Aquí irá su canción favorita.');
-  return box;
-}
-
-export function initAlbum(photos = [], song) {
+export function initAlbum(photos = []) {
   const root = document.getElementById('album-grid');
   const box = document.createElement('dialog');
   box.innerHTML = '<figure><img id="lightbox-img" alt=""><figcaption id="lightbox-caption"></figcaption></figure><form method="dialog"><button>Cerrar</button></form>';
@@ -65,7 +45,7 @@ export function initAlbum(photos = [], song) {
   nav.append(prev, next);
   const left = el('div', 'album-book');
   left.append(book, nav);
-  root.replaceChildren(left, songCard(song || CANCION));
+  root.replaceChildren(left);
 
   let at = 0; // 0 = portada cerrada
   function go(n) {

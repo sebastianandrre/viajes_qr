@@ -1,3 +1,6 @@
+// Pega aquí el enlace de Spotify de su canción, o una ruta como './audio/cancion.mp3'
+const CANCION = 'https://open.spotify.com/intl-es/track/5LQtm0sJK8IgIlweuu4yD3?si=6f1e5b8f72e645b6';
+
 // Corona de flores dibujada en SVG
 function wreath() {
   const colors = ['#e0466f', '#ffc2cf', '#fff6f2', '#b51d4c'];
@@ -14,7 +17,31 @@ function wreath() {
 }
 const butterfly = '<div class="orbit" aria-hidden="true"><svg viewBox="-30 -22 60 44"><g class="wings" fill="#4b9dff" stroke="#10162e" stroke-width="2"><path d="M0 0C6-24 34-22 26-6 22 2 8 2 0 0C18 2 22 20 8 16 4 14 1 8 0 3C-1 8-4 14-8 16-22 20-18 2 0 0C-8 2-22 2-26-6-34-22-6-24 0 0Z"/></g></svg></div>';
 
-export function initCounter(start = '2026-03-08') {
+function songCard(url) {
+  const box = document.createElement('aside');
+  box.className = 'song';
+  box.innerHTML = '<div class="disco"></div><h3>Nuestra canción</h3>';
+  const id = url.match(/spotify\.com\/(?:intl-\w+\/)?track\/(\w+)/)?.[1];
+  if (id) {
+    const frame = document.createElement('iframe');
+    Object.assign(frame, {
+      src: 'https://open.spotify.com/embed/track/' + id,
+      title: 'Nuestra canción',
+      allow: 'encrypted-media'
+    });
+    box.append(frame);
+  } else if (url) {
+    const audio = Object.assign(document.createElement('audio'), { src: url, controls: true, loop: true });
+    audio.onplay = () => box.classList.add('playing');
+    audio.onpause = () => box.classList.remove('playing');
+    box.append(audio);
+  } else {
+    box.append('Aquí irá su canción favorita.');
+  }
+  return box;
+}
+
+export function initCounter(start = '2026-03-08', song) {
   const from = new Date(start.length === 10 ? start + 'T00:00:00' : start);
   const grid = document.getElementById('counter-grid');
   grid.innerHTML = [['days', 'días juntos'], ['hours', 'horas'], ['minutes', 'minutos'], ['seconds', 'segundos']]
@@ -23,6 +50,14 @@ export function initCounter(start = '2026-03-08') {
   const since = document.getElementById('counter-since');
   const long = { day: 'numeric', month: 'long' };
   const set = (id, v) => { document.getElementById(id).textContent = v; };
+
+  const card = songCard(song || CANCION);
+  const songSlot = document.getElementById('counter-song');
+  if (songSlot) {
+    songSlot.replaceChildren(card);
+  } else {
+    grid.closest('.counter-card')?.append(card);
+  }
 
   function nextMonth() {
     const today = new Date(); today.setHours(0, 0, 0, 0);
