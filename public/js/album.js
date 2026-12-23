@@ -99,16 +99,45 @@ function openLightbox(photo) {
   dlg.showModal();
 }
 
+function ensureAlbumContainers() {
+  let panel =
+    document.getElementById('panel-album') ||
+    document.querySelector('[data-panel="album"]');
+
+  if (!panel) {
+    const app = document.querySelector('.app-screen') || document.body;
+    panel = document.createElement('section');
+    panel.id = 'panel-album';
+    panel.className = 'panel active';
+    app.append(panel);
+  }
+
+  let book = panel.querySelector('.book') || document.querySelector('.book');
+  if (!book) {
+    const grid = document.createElement('div');
+    grid.className = 'album-grid';
+    const wrap = document.createElement('div');
+    wrap.className = 'album-book';
+    book = document.createElement('div');
+    book.className = 'book';
+    wrap.append(book);
+    grid.append(wrap);
+    panel.append(grid);
+  }
+
+  return { panel, book };
+}
+
 export async function initAlbum() {
-  const panel = document.getElementById('panel-album');
-  const book = panel?.querySelector('.book') || document.querySelector('.book');
-  if (!book) return;
+  const { panel, book } = ensureAlbumContainers();
 
   const rawPhotos = await loadAlbumPhotos();
   const pages = groupByPage(rawPhotos);
   const totalPages = pages.length;
 
-  let nav = panel?.querySelector('.book-nav') || book.parentElement?.querySelector('.book-nav');
+  let nav =
+    panel.querySelector('.book-nav') ||
+    book.parentElement?.querySelector('.book-nav');
   if (!nav) {
     nav = document.createElement('div');
     nav.className = 'book-nav';
