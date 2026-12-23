@@ -41,27 +41,28 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
 .side-scroll-thumb{position:absolute;left:50%;top:0;width:18px;height:60px;translate:-50% 0;border-radius:999px;background:linear-gradient(180deg,var(--rosa),var(--papel));box-shadow:0 4px 14px rgba(0,0,0,.45);touch-action:none;cursor:grab}
 .side-scroll-rail.is-dragging .side-scroll-thumb{width:22px;cursor:grabbing}
 
-/* Álbum como libro */
-.album-grid{
+//* Álbum como libro */
+#panel-album .album-grid{
   display:flex;
   flex-direction:column;
   align-items:center;
   gap:1rem;
   padding-bottom:1rem;
 }
-.album-book{
+#panel-album .album-book{
   width:min(100%,430px);
 }
-.book{
+#panel-album .book{
   position:relative;
   width:100%;
+  min-height:480px;
   height:min(66dvh,590px);
   margin:auto;
   perspective:1800px;
   touch-action:pan-y;
   overflow:visible;
 }
-.sheet{
+#panel-album .sheet{
   position:absolute;
   inset:0;
   width:100%;
@@ -70,26 +71,16 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
   transform-origin:left center;
   backface-visibility:hidden;
   -webkit-backface-visibility:hidden;
-  transition:transform .7s cubic-bezier(.4,0,.2,1),opacity .35s ease,visibility 0s linear .35s;
-  opacity:0;
-  visibility:hidden;
-  pointer-events:none;
+  transition:transform .65s cubic-bezier(.4,0,.2,1),opacity .25s ease;
 }
-.sheet.is-active{
+#panel-album .sheet.is-active{
+  display:block;
   opacity:1;
   visibility:visible;
   pointer-events:auto;
   transform:rotateY(0deg);
-  transition:transform .7s cubic-bezier(.4,0,.2,1),opacity .25s ease,visibility 0s;
 }
-.sheet.turned{
-  opacity:0;
-  visibility:hidden;
-  pointer-events:none;
-  transform:rotateY(-100deg);
-}
-
-.cover{
+#panel-album .cover{
   height:100%;
   display:flex;
   flex-direction:column;
@@ -105,14 +96,13 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
   color:var(--papel);
   box-shadow:0 22px 48px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.18);
 }
-.cover strong{
+#panel-album .cover strong{
   font:italic 500 clamp(2.1rem,8vw,2.9rem)/1.12 var(--serif);
   border-block:1px solid rgba(246,233,228,.55);
   padding:1.1rem 0;
   width:100%;
 }
-
-.page{
+#panel-album .page{
   height:100%;
   display:flex;
   flex-direction:column;
@@ -123,7 +113,7 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
   padding:1rem 1rem .75rem 2.35rem;
   box-shadow:0 22px 48px rgba(0,0,0,.52),inset 0 0 0 1px rgba(58,26,39,.12);
 }
-.page-grid{
+#panel-album .page-grid{
   flex:1;
   min-height:0;
   overflow-y:auto;
@@ -135,7 +125,7 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
   padding:.65rem .35rem .85rem;
   -webkit-overflow-scrolling:touch;
 }
-.polaroid{
+#panel-album .polaroid{
   position:relative;
   display:flex;
   flex-direction:column;
@@ -147,10 +137,10 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
   box-shadow:0 8px 18px rgba(34,13,24,.18);
   transition:transform .25s ease;
 }
-.polaroid:nth-child(odd){transform:rotate(-1.5deg)}
-.polaroid:nth-child(even){transform:rotate(1.5deg)}
-.polaroid:hover,.polaroid:focus-visible{transform:rotate(0deg) translateY(-3px);z-index:2}
-.polaroid img,.hueco{
+#panel-album .polaroid:nth-child(odd){transform:rotate(-1.5deg)}
+#panel-album .polaroid:nth-child(even){transform:rotate(1.5deg)}
+#panel-album .polaroid:hover,#panel-album .polaroid:focus-visible{transform:rotate(0deg) translateY(-3px);z-index:2}
+#panel-album .polaroid img,#panel-album .hueco{
   display:block;
   width:100%;
   aspect-ratio:4/3;
@@ -158,19 +148,18 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
   border-radius:2px;
   margin-bottom:.42rem;
 }
-.hueco{background:#ecd5d8}
-.polaroid span{
+#panel-album .hueco{background:#ecd5d8}
+#panel-album .polaroid span{
   display:block;
   text-align:center;
   font:600 1.15rem/1.05 Caveat,cursive;
   color:#3a1a27;
 }
-.page-grid.layout-2 .polaroid:nth-child(3n+1){grid-column:1/-1}
-.page-grid.layout-2 .polaroid:nth-child(3n+1) img{aspect-ratio:16/10}
-.page-grid.layout-3{grid-template-columns:1fr}
-.page-grid.layout-3 .polaroid img{aspect-ratio:16/10}
-
-.folio{
+#panel-album .page-grid.layout-2 .polaroid:nth-child(3n+1){grid-column:1/-1}
+#panel-album .page-grid.layout-2 .polaroid:nth-child(3n+1) img{aspect-ratio:16/10}
+#panel-album .page-grid.layout-3{grid-template-columns:1fr}
+#panel-album .page-grid.layout-3 .polaroid img{aspect-ratio:16/10}
+#panel-album .folio{
   flex:0 0 auto;
   text-align:center;
   font:italic 600 .95rem/1.2 var(--serif);
@@ -178,8 +167,7 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
   padding-top:.45rem;
   border-top:1px solid rgba(110,31,58,.16);
 }
-
-.book-nav{
+#panel-album .book-nav{
   position:relative;
   z-index:5;
   display:flex;
@@ -188,25 +176,15 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
   gap:.75rem;
   margin-top:.9rem;
 }
-.book-nav .book-indicator{
-  min-width:6.5rem;
+#panel-album .book-indicator{
+  min-width:6.8rem;
   text-align:center;
   font-size:.9rem;
   color:var(--papel);
-  opacity:.9;
+  opacity:.92;
 }
-.book-nav button{min-height:42px;padding:.65rem 1.35rem}
-.book-nav button:disabled{opacity:.38;cursor:default}
-
-.page .layout-2 .polaroid:nth-child(n){grid-column:auto;width:auto;justify-self:stretch;translate:none;border-radius:2px;rotate:-1.5deg}
-.page .layout-2 .polaroid:nth-child(2n){rotate:2deg}
-.page .layout-2 .polaroid:nth-child(3n+1){grid-column:1/-1;rotate:-2deg}
-.page .layout-2 .polaroid:nth-child(n) :is(img,.hueco){aspect-ratio:3/4;border-radius:0}
-.page .layout-2 .polaroid:nth-child(3n+1) :is(img,.hueco){aspect-ratio:16/10}
-.page .layout-3{grid-template-columns:1fr}
-.page .layout-3 .polaroid:nth-child(n){grid-column:auto;width:68%;justify-self:start;translate:none;border-radius:2px;rotate:-5deg}
-.page .layout-3 .polaroid:nth-child(even){justify-self:end;rotate:4deg;margin-top:-2.5rem}
-.page .layout-3 .polaroid:nth-child(n) :is(img,.hueco){aspect-ratio:1;border-radius:0}
+#panel-album .book-nav button{min-height:42px;padding:.65rem 1.35rem}
+#panel-album .book-nav button:disabled{opacity:.38;cursor:default}
 
 /* Canción favorita en el contador */
 .song{width:min(100%,340px);margin:2rem auto 0;text-align:center;padding:1rem;border-radius:14px;background:#f6e9e414;border:1px solid #e39aaa55}

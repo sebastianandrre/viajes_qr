@@ -42,7 +42,7 @@ async function loadAlbumPhotos() {
           : null;
       if (list && list.length > 0) return list;
     } catch {
-      // Probar siguiente fuente o fallback
+      // Continuar con el siguiente origen o fallback
     }
   }
   return DEFAULT_PHOTOS;
@@ -112,7 +112,7 @@ function ensureAlbumContainers() {
     app.append(panel);
   }
 
-  let book = panel.querySelector('.book') || document.querySelector('.book');
+  let book = panel.querySelector('.book');
   if (!book) {
     const grid = document.createElement('div');
     grid.className = 'album-grid';
@@ -143,18 +143,25 @@ export async function initAlbum() {
     nav.className = 'book-nav';
     nav.innerHTML = `
       <button type="button" id="album-prev-btn">Anterior</button>
+      <span class="book-indicator" id="album-indicator">Portada</span>
       <button type="button" id="album-next-btn">Siguiente</button>`;
     book.after(nav);
   }
 
   const prevBtn = nav.querySelector('#album-prev-btn') || nav.firstElementChild;
   const nextBtn = nav.querySelector('#album-next-btn') || nav.lastElementChild;
+  let indicator = nav.querySelector('#album-indicator') || nav.querySelector('.book-indicator');
+  if (!indicator && prevBtn && nextBtn) {
+    indicator = document.createElement('span');
+    indicator.className = 'book-indicator';
+    prevBtn.after(indicator);
+  }
 
   const sheets = [];
 
   // Portada
   const coverSheet = document.createElement('div');
-  coverSheet.className = 'sheet';
+  coverSheet.className = 'sheet is-active';
   coverSheet.innerHTML = `
     <div class="cover">
       <span class="eyebrow">18 años</span>
@@ -163,7 +170,7 @@ export async function initAlbum() {
     </div>`;
   sheets.push(coverSheet);
 
-  // Hojas 1..6 (o las que indique el JSON)
+  // Hojas 1..6
   pages.forEach((pageObj, pageIdx) => {
     const sheet = document.createElement('div');
     sheet.className = 'sheet';
@@ -218,19 +225,30 @@ export async function initAlbum() {
     sheets.push(sheet);
   });
 
-  // Apilado inverso para que la portada quede arriba
   const totalSheets = sheets.length;
-  sheets.forEach((sheet, i) => {
-    sheet.style.zIndex = String(totalSheets - i);
-  });
   book.replaceChildren(...sheets);
 
   let turnedCount = 0;
 
   const syncBook = () => {
     sheets.forEach((sheet, i) => {
-      sheet.classList.toggle('turned', i < turnedCount);
+      const isActive = i === turnedCount;
+      const isTurned = i < turnedCount;
+      sheet.classList.toggle('is-active', isActive);
+      sheet.classList.toggle('turned', isTurned);
+      sheet.style.display = isActive ? 'block' : 'none';
+      sheet.style.opacity = isActive ? '1' : '0';
+      sheet.style.visibility = isActive ? 'visible' : 'hidden';
+      sheet.style.pointerEvents = isActive ? 'auto' : 'none';
+      sheet.style.transform = isTurned ? 'rotateY(-100deg)' : 'rotateY(0deg)';
+      sheet.style.zIndex = isActive ? String(totalSheets + 2) : String(totalSheets - i);
     });
+
+    if (indicator) {
+      indicator.textContent = turnedCount === 0
+        ? 'Portada'
+        : `Hoja ${turnedCount} de ${totalPages}`;
+    }
     if (prevBtn) prevBtn.disabled = turnedCount === 0;
     if (nextBtn) nextBtn.disabled = turnedCount >= totalSheets - 1;
   };
@@ -253,7 +271,6 @@ export async function initAlbum() {
     };
   }
 
-  // Swipe horizontal en iPhone 15 para pasar hoja
   let touchStartX = 0;
   book.addEventListener('touchstart', (e) => {
     touchStartX = e.changedTouches[0]?.clientX || 0;
