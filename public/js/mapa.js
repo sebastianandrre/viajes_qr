@@ -32,6 +32,87 @@ function saveState(state) {
   }
 }
 
+function ensureVerticalScrubber() {
+  let rail = document.getElementById('side-scroll-rail');
+  if (rail) return rail;
+
+  rail = document.createElement('div');
+  rail.id = 'side-scroll-rail';
+  rail.className = 'side-scroll-rail';
+  rail.setAttribute('aria-label', 'Desplazamiento vertical');
+  rail.innerHTML = `
+    <div class="side-scroll-track">
+      <div id="side-scroll-thumb" class="side-scroll-thumb" role="slider" tabindex="0" aria-label="Subir o bajar"></div>
+    </div>`;
+  document.body.append(rail);
+  return rail;
+}
+
+function initVerticalScrubber() {
+  const rail = ensureVerticalScrubber();
+  const track = rail.querySelector('.side-scroll-track');
+  const thumb = rail.querySelector('#side-scroll-thumb');
+  let dragging = false;
+
+  const getMaxScroll = () =>
+    Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+
+  const syncThumb = () => {
+    const maxScroll = getMaxScroll();
+    const ratio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+    const trackH = track.clientHeight || 1;
+    const thumbH = thumb.offsetHeight || 60;
+    const top = ratio * Math.max(0, trackH - thumbH);
+    thumb.style.transform = `translateY(${top.toFixed(1)}px)`;
+    thumb.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+    rail.classList.toggle('is-idle', maxScroll <= 24);
+  };
+
+  const scrollFromClientY = (clientY) => {
+    const rect = track.getBoundingClientRect();
+    const thumbH = thumb.offsetHeight || 60;
+    const usable = Math.max(1, rect.height - thumbH);
+    const pos = Math.max(0, Math.min(usable, clientY - rect.top - thumbH / 2));
+    const ratio = pos / usable;
+    window.scrollTo({ top: ratio * getMaxScroll(), behavior: 'auto' });
+  };
+
+  const onPointerDown = (e) => {
+    e.preventDefault();
+    dragging = true;
+    thumb.setPointerCapture?.(e.pointerId);
+    rail.classList.add('is-dragging');
+    scrollFromClientY(e.clientY);
+  };
+
+  thumb.addEventListener('pointerdown', onPointerDown);
+  track.addEventListener('pointerdown', (e) => {
+    if (e.target === thumb) return;
+    onPointerDown(e);
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    scrollFromClientY(e.clientY);
+  }, { passive: true });
+
+  const stopDrag = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    if (e?.pointerId != null && thumb.hasPointerCapture?.(e.pointerId)) {
+      thumb.releasePointerCapture(e.pointerId);
+    }
+    rail.classList.remove('is-dragging');
+  };
+
+  window.addEventListener('pointerup', stopDrag);
+  window.addEventListener('pointercancel', stopDrag);
+  window.addEventListener('scroll', syncThumb, { passive: true });
+  window.addEventListener('resize', syncThumb, { passive: true });
+
+  requestAnimationFrame(syncThumb);
+}
+
 function ensureScaffold(panel) {
   let regionsBar = panel.querySelector('.regions');
   if (!regionsBar) {
@@ -376,6 +457,7 @@ export async function initMap() {
   };
 
   const attachSheetPan = (sheet, index) => {
+    const pointers = new Map();
     let dragging = false;
     let moved = false;
     let startX = 0;
@@ -383,45 +465,123 @@ export async function initMap() {
     let baseTx = 0;
     let baseTy = 0;
 
+    let pinching = false;
+    let initialPinchDist = 0;
+    let initialScale = 1;
+    let initialMidX = 0;
+    let initialMidY = 0;
+
+    const getPinchMetrics = () => {
+      const pts = Array.from(pointers.values());
+      const [a, b] = pts;
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      const midX = (a.x + b.x) / 2;
+      const midY = (a.y + b.y) / 2;
+      return { dist, midX, midY };
+    };
+
+    const markCountriesDragged = () => {
+      sheet.querySelectorAll('.country').forEach(c => {
+        c.dataset.dragged = '1';
+        setTimeout(() => { c.dataset.dragged = '0'; }, 120);
+      });
+    };
+
     sheet.addEventListener('pointerdown', (e) => {
-      const vt = viewTransforms[index];
-      if (!vt || vt.scale <= 1) return;
-      dragging = true;
-      moved = false;
-      startX = e.clientX;
-      startY = e.clientY;
-      baseTx = vt.tx;
-      baseTy = vt.ty;
-      sheet.setPointerCapture(e.pointerId);
+      activeIndex = index;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      sheet.setPointerCapture?.(e.pointerId);
+
+      const vt = viewTransforms[index] || { scale: 1, tx: 0, ty: 0 };
+
+      if (pointers.size === 2) {
+        dragging = false;
+        pinching = true;
+        moved = true;
+        const { dist, midX, midY } = getPinchMetrics();
+        initialPinchDist = Math.max(1, dist);
+        initialScale = vt.scale;
+        initialMidX = midX;
+        initialMidY = midY;
+        baseTx = vt.tx;
+        baseTy = vt.ty;
+        deck.style.scrollSnapType = 'none';
+        return;
+      }
+
+      if (pointers.size === 1 && vt.scale > 1) {
+        dragging = true;
+        moved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        baseTx = vt.tx;
+        baseTy = vt.ty;
+      }
     });
 
     sheet.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      const vt = viewTransforms[index];
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-      if (Math.hypot(dx, dy) > 6) moved = true;
-      vt.tx = baseTx + dx;
-      vt.ty = baseTy + dy;
-      applyTransform(index);
-    });
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-    const endDrag = (e) => {
-      if (!dragging) return;
-      dragging = false;
-      if (sheet.hasPointerCapture(e.pointerId)) {
+      const vt = viewTransforms[index];
+      if (!vt) return;
+
+      if (pinching && pointers.size >= 2) {
+        e.preventDefault();
+        const { dist, midX, midY } = getPinchMetrics();
+        const rawScale = initialScale * (dist / initialPinchDist);
+        vt.scale = Number(Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, rawScale)).toFixed(2));
+        vt.tx = baseTx + (midX - initialMidX);
+        vt.ty = baseTy + (midY - initialMidY);
+        applyTransform(index);
+        return;
+      }
+
+      if (dragging && vt.scale > 1) {
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.hypot(dx, dy) > 6) moved = true;
+        vt.tx = baseTx + dx;
+        vt.ty = baseTy + dy;
+        applyTransform(index);
+      }
+    }, { passive: false });
+
+    const endPointer = (e) => {
+      if (sheet.hasPointerCapture?.(e.pointerId)) {
         sheet.releasePointerCapture(e.pointerId);
       }
+      pointers.delete(e.pointerId);
+
+      if (pointers.size < 2) {
+        pinching = false;
+      }
+
+      const vt = viewTransforms[index];
+      if (pointers.size === 1 && vt && vt.scale > 1) {
+        const remaining = Array.from(pointers.values())[0];
+        dragging = true;
+        startX = remaining.x;
+        startY = remaining.y;
+        baseTx = vt.tx;
+        baseTy = vt.ty;
+      } else {
+        dragging = false;
+      }
+
       if (moved) {
-        sheet.querySelectorAll('.country').forEach(c => {
-          c.dataset.dragged = '1';
-          setTimeout(() => { c.dataset.dragged = '0'; }, 80);
-        });
+        markCountriesDragged();
+        if (pointers.size === 0) moved = false;
+      }
+
+      if (pointers.size === 0) {
+        deck.style.scrollSnapType = (vt?.scale || 1) > 1 ? 'none' : 'x mandatory';
       }
     };
 
-    sheet.addEventListener('pointerup', endDrag);
-    sheet.addEventListener('pointercancel', endDrag);
+    sheet.addEventListener('pointerup', endPointer);
+    sheet.addEventListener('pointercancel', endPointer);
+
     sheet.addEventListener('wheel', (e) => {
       if (!e.ctrlKey && Math.abs(e.deltaY) < 4) return;
       e.preventDefault();
@@ -489,6 +649,7 @@ export async function initMap() {
     }, 80);
   }, { passive: true });
 
+  initVerticalScrubber();
   renderAll();
   mounted = true;
 }

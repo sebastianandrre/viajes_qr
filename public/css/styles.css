@@ -19,7 +19,7 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
 #open-gift-btn{position:absolute;translate:-50% -50%;white-space:nowrap;opacity:0;visibility:hidden;scale:.7;transition:opacity .5s,scale .5s,visibility .5s;box-shadow:0 0 0 4px #b51d4c,0 8px 24px #0008}
 #open-gift-btn.ready{opacity:1;visibility:visible;scale:1}
 
-.app-screen{max-width:900px;margin:auto;padding:calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) calc(6.5rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left))}
+.app-screen{max-width:900px;margin:auto;padding:calc(1rem + env(safe-area-inset-top)) calc(1.85rem + env(safe-area-inset-right)) calc(6.5rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left))}
 .app-header{display:flex;justify-content:space-between;align-items:center;gap:.75rem;margin-bottom:1.5rem}
 .app-header h2{margin:0;font-size:1.7rem;text-align:left}
 .eyebrow{color:var(--rosa);font-size:.88rem}
@@ -32,6 +32,14 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
 .tabs::-webkit-scrollbar{display:none}
 .tab{background:none;color:var(--papel);padding:.65rem .95rem;min-height:42px;font-weight:400;transition:.3s;flex:0 0 auto}
 .tab.active{background:var(--rosa);color:var(--noche);font-weight:600}
+
+/* Barra deslizadora vertical (iPhone 15 / táctil) */
+.side-scroll-rail{position:fixed;top:calc(4.6rem + env(safe-area-inset-top));right:calc(.32rem + env(safe-area-inset-right));bottom:calc(5.2rem + env(safe-area-inset-bottom));width:24px;z-index:19;display:flex;justify-content:center;pointer-events:none;opacity:.72;transition:opacity .2s ease}
+.side-scroll-rail.is-dragging,.side-scroll-rail:hover{opacity:1}
+.side-scroll-rail.is-idle{opacity:0}
+.side-scroll-track{position:relative;width:6px;height:100%;border-radius:999px;background:rgba(246,233,228,.16);border:1px solid rgba(227,154,170,.28);pointer-events:auto;touch-action:none}
+.side-scroll-thumb{position:absolute;left:50%;top:0;width:18px;height:60px;translate:-50% 0;border-radius:999px;background:linear-gradient(180deg,var(--rosa),var(--papel));box-shadow:0 4px 14px rgba(0,0,0,.45);touch-action:none;cursor:grab}
+.side-scroll-rail.is-dragging .side-scroll-thumb{width:22px;cursor:grabbing}
 
 /* Álbum como cuaderno */
 .album-grid{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2rem}
@@ -108,7 +116,7 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
 @keyframes aleteo{to{transform:scaleX(.45)}}
 .counter-since{max-width:26rem;margin:.5rem auto 0;color:var(--rosa);font:700 1.6rem/1.3 Caveat,cursive}
 
-/* Láminas únicas por continente con relieve 3D, zoom y paneo */
+/* Láminas únicas por continente con relieve 3D, zoom, pinch y paneo */
 #panel-mapa{text-align:center}
 #panel-mapa h2{margin-bottom:.25rem}
 .map-note{opacity:.85;margin-bottom:.9rem;font:italic 500 1.2rem var(--serif)}
