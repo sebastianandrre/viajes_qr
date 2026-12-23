@@ -140,7 +140,8 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
 .country.status-wishlist polygon,.country.status-wishlist path,[data-country].status-wishlist path,[data-country].status-wishlist polygon{fill:#dce6f0}
 .country.status-visited polygon,.country.status-visited path,[data-country].status-visited path,[data-country].status-visited polygon{fill:#d8c3cc}
 
-.map-label{font-family:Karla,system-ui,sans-serif;font-weight:700;font-size:clamp(8px,1.25vw,13px);fill:#2b3036;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:rgba(247,248,249,.9);stroke-width:2.5px;pointer-events:none}
+.map-label{font-family:Karla,system-ui,sans-serif;font-weight:600;font-size:clamp(5.2px,.72vw,8.5px);letter-spacing:.02em;fill:#2b3036;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:rgba(247,248,249,.92);stroke-width:1.6px;pointer-events:none}
+.map-label.is-compact{font-size:clamp(4.6px,.62vw,7.2px);letter-spacing:0}
 
 .countries-directory{margin-top:1.3rem;text-align:left}
 .region-block{margin-bottom:1.4rem}
@@ -165,6 +166,7 @@ figcaption{font:italic 1.3rem var(--serif);margin:.5rem}
 .confirm-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem;margin-bottom:.6rem}
 .confirm-actions button{padding:.5rem .85rem;min-height:42px;font-size:.9rem;background:#ecd5d8;color:var(--vino)}
 .confirm-actions button.is-active{background:var(--vino);color:var(--papel)}
+.trip-meta{color:var(--vino);font-weight:600;margin-top:.25rem}
 .trip-note-label{display:block;margin-top:.65rem;font-size:.9rem;font-weight:600;color:#3a1a27;text-align:left}
 .trip-note-input{width:100%;margin-top:.25rem;padding:.65rem .75rem;border-radius:12px;border:1px solid #6e1f3a44;background:#fff;color:#220d18;font:400 16px/1.4 Karla,system-ui,sans-serif;resize:vertical}
 .add-photo{display:inline-flex;align-items:center;justify-content:center;background:var(--papel);color:var(--vino);cursor:pointer;font:600 1rem Karla,system-ui,sans-serif;border-radius:99px;padding:.65rem 1.25rem;min-height:44px}
