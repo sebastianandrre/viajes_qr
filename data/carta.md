@@ -11,8 +11,16 @@ Contigo e aprendido que en este corto viaje por la tierra quiero experimentar el
 
 Te agradezco por todo lo que haces, y me siento orgulloso por quien eres hoy, y lo que seras mañana.
 Juntos no pararemos de aprender jamas, de ser unos sabelotodos. Eres una mujer maravillosa, unica, pristina.
-Sin importar que pase tu y yo seremos los mas unidos siempre.
- py volver a correr build_data.py
+Sin importar que pase tu y yo seremos los mas unidos siempre. 
+
+Todo lo que hago es para ambos, todo lo que quiero lograr. Mi exito es tanto mio como tuyo, aprendamos, profesionalizemonos, seamos una pareja que resalte entre toda la basura que existe en esta sociedad. 
+
+Me encantas Valentina. Ojala tuviera mas palabras para expresar lo mucho que te amo. 
+Confia en mi como yo confio en ti. Eres parte de mi Familia, y lo unico que quiero en esta vida es amar, proteger y salvarlos. Y por Dios que lo haré.
+
+Gracias por ser mi compañera de vida. Aun no dejo de agradecer a la vida por ponerte a mi lado.
+
+Te amo valentina, con todo mi ser.
 
 Con todo mi cariño,
 Sebastián
