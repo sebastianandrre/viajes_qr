@@ -5,6 +5,7 @@ const REGION_ORDER = [
   'Centroamérica',
   'Norteamérica',
   'Europa',
+  'África',
   'Asia',
   'Oceanía'
 ];

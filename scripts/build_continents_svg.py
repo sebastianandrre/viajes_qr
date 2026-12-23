@@ -43,6 +43,17 @@ REGIONS: dict[str, dict] = {
             "BIH", "SRB", "MNE", "ALB", "MKD", "UKR", "BLR", "MDA", "CYP",
         },
     },
+    "África": {
+        "bbox": (-20.0, -36.0, 54.0, 38.0),
+        "viewBox": "0 0 620 620",
+        "codes": {
+            "MAR", "DZA", "TUN", "LBY", "EGY", "MRT", "MLI", "NER", "TCD", "SDN",
+            "ERI", "DJI", "SOM", "ETH", "SSD", "CAF", "CMR", "NGA", "BEN", "TGO",
+            "GHA", "CIV", "LBR", "SLE", "GIN", "GNB", "GMB", "SEN", "GNQ", "GAB",
+            "COG", "COD", "AGO", "NAM", "BWA", "ZWE", "ZMB", "MWI", "MOZ", "MDG",
+            "TZA", "KEN", "UGA", "RWA", "BDI", "ZAF", "LSO", "SWZ",
+        },
+    },
     "Asia": {
         "bbox": (26.0, -11.0, 148.0, 78.0),
         "viewBox": "0 0 680 500",
@@ -85,6 +96,19 @@ NAME_ES_FALLBACK: dict[str, str] = {
     "HRV": "Croacia", "SVN": "Eslovenia", "BIH": "Bosnia y H.",
     "SRB": "Serbia", "MNE": "Montenegro", "ALB": "Albania", "MKD": "Macedonia del N.",
     "UKR": "Ucrania", "BLR": "Bielorrusia", "MDA": "Moldavia", "CYP": "Chipre",
+    # África
+    "MAR": "Marruecos", "DZA": "Argelia", "TUN": "Túnez", "LBY": "Libia",
+    "EGY": "Egipto", "MRT": "Mauritania", "MLI": "Malí", "NER": "Níger",
+    "TCD": "Chad", "SDN": "Sudán", "ERI": "Eritrea", "DJI": "Yibuti",
+    "SOM": "Somalia", "ETH": "Etiopía", "SSD": "Sudán del Sur", "CAF": "Rep. Centroafricana",
+    "CMR": "Camerún", "NGA": "Nigeria", "BEN": "Benín", "TGO": "Togo",
+    "GHA": "Ghana", "CIV": "Costa de Marfil", "LBR": "Liberia", "SLE": "Sierra Leona",
+    "GIN": "Guinea", "GNB": "Guinea-Bisáu", "GMB": "Gambia", "SEN": "Senegal",
+    "GNQ": "Guinea Ecuatorial", "GAB": "Gabón", "COG": "Congo", "COD": "R. D. del Congo",
+    "AGO": "Angola", "NAM": "Namibia", "BWA": "Botsuana", "ZWE": "Zimbabue",
+    "ZMB": "Zambia", "MWI": "Malaui", "MOZ": "Mozambique", "MDG": "Madagascar",
+    "TZA": "Tanzania", "KEN": "Kenia", "UGA": "Uganda", "RWA": "Ruanda",
+    "BDI": "Burundi", "ZAF": "Sudáfrica", "LSO": "Lesoto", "SWZ": "Esuatini",
     # Asia
     "TUR": "Turquía", "GEO": "Georgia", "ARM": "Armenia", "AZE": "Azerbaiyán",
     "SYR": "Siria", "IRQ": "Irak", "IRN": "Irán", "SAU": "Arabia Saudita",
