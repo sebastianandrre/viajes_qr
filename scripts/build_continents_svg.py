@@ -22,8 +22,11 @@ REGIONS: dict[str, dict] = {
     },
     "Centroamérica": {
         "bbox": (-93.0, 6.5, -59.0, 24.0),
-        "viewBox": "0 0 700 520",
-        "codes": {"GTM", "BLZ", "HND", "SLV", "NIC", "CRI", "PAN", "CUB", "JAM", "HTI", "DOM", "PRI", "BHS", "TTO", "BRB"},
+        "viewBox": "0 0 680 460",
+        "codes": {
+            "GTM", "BLZ", "HND", "SLV", "NIC", "CRI", "PAN",
+            "CUB", "JAM", "HTI", "DOM", "PRI", "BHS", "TTO", "BRB",
+        },
     },
     "Norteamérica": {
         "bbox": (-170.0, 12.0, -10.0, 84.0),
@@ -62,15 +65,16 @@ NAME_ES_FALLBACK: dict[str, str] = {
     # Sudamérica
     "CHL": "Chile", "ARG": "Argentina", "BRA": "Brasil", "PER": "Perú",
     "COL": "Colombia", "URY": "Uruguay", "PRY": "Paraguay", "BOL": "Bolivia",
-    "ECU": "Ecuador", "VEN": "Venezuela", "GUY": "Guyana", "SUR": "Surinam", "GUF": "Guayana Francesa",
-    # Centroamérica
+    "ECU": "Ecuador", "VEN": "Venezuela", "GUY": "Guyana", "SUR": "Surinam",
+    "GUF": "Guayana Francesa",
+    # Centroamérica y Caribe
     "GTM": "Guatemala", "BLZ": "Belice", "HND": "Honduras", "SLV": "El Salvador",
-    "NIC": "Nicaragua", "CRI": "Costa Rica", "PAN": "Panamá", "CUB": "Cuba",
-    "JAM": "Jamaica", "HTI": "Haití", "DOM": "República Dominicana", "PRI": "Puerto Rico",
-    "BHS": "Bahamas", 
+    "NIC": "Nicaragua", "CRI": "Costa Rica", "PAN": "Panamá",
+    "CUB": "Cuba", "JAM": "Jamaica", "HTI": "Haití", "DOM": "Rep. Dominicana",
+    "PRI": "Puerto Rico", "BHS": "Bahamas", "TTO": "Trinidad y Tobago", "BRB": "Barbados",
     # Norteamérica
     "CAN": "Canadá", "USA": "Estados Unidos", "MEX": "México", "GRL": "Groenlandia",
-    # Europa (ajustados)
+    # Europa
     "ISL": "Islandia", "GBR": "Reino Unido", "IRL": "Irlanda", "PRT": "Portugal",
     "ESP": "España", "FRA": "Francia", "AND": "Andorra", "BEL": "Bélgica",
     "NLD": "Países Bajos", "LUX": "Luxemburgo", "DEU": "Alemania", "CHE": "Suiza",
@@ -78,18 +82,21 @@ NAME_ES_FALLBACK: dict[str, str] = {
     "SWE": "Suecia", "FIN": "Finlandia", "EST": "Estonia", "LVA": "Letonia",
     "LTU": "Lituania", "POL": "Polonia", "CZE": "Chequia", "SVK": "Eslovaquia",
     "HUN": "Hungría", "ROU": "Rumania", "BGR": "Bulgaria", "GRC": "Grecia",
-    "HRV": "Croacia", "SVN": "Eslovenia", "BIH": "Bosnia y Herzegovina",
-    "SRB": "Serbia", "MNE": "Montenegro", "ALB": "Albania", "MKD": "Macedonia del Norte",
+    "HRV": "Croacia", "SVN": "Eslovenia", "BIH": "Bosnia y H.",
+    "SRB": "Serbia", "MNE": "Montenegro", "ALB": "Albania", "MKD": "Macedonia del N.",
     "UKR": "Ucrania", "BLR": "Bielorrusia", "MDA": "Moldavia", "CYP": "Chipre",
     # Asia
-    "TUR": "Turquía", "IRN": "Irán", "IRQ": "Irak", "SAU": "Arabia Saudita",
-    "ARE": "Emiratos Árabes", "OMN": "Omán", "YEM": "Yemen", "AFG": "Afganistán",
-    "PAK": "Pakistán", "IND": "India", "NPL": "Nepal", "BGD": "Bangladesh",
-    "LKA": "Sri Lanka", "MMR": "Myanmar", "THA": "Tailandia", "LAO": "Laos",
-    "KHM": "Camboya", "VNM": "Vietnam", "MYS": "Malasia", "IDN": "Indonesia",
-    "PHL": "Filipinas", "CHN": "China", "MNG": "Mongolia", "KOR": "Corea del Sur",
-    "PRK": "Corea del Norte", "JPN": "Japón", "KAZ": "Kazajistán", "UZB": "Uzbekistán",
-    "RUS": "Rusia",
+    "TUR": "Turquía", "GEO": "Georgia", "ARM": "Armenia", "AZE": "Azerbaiyán",
+    "SYR": "Siria", "IRQ": "Irak", "IRN": "Irán", "SAU": "Arabia Saudita",
+    "ARE": "Emiratos Árabes", "OMN": "Omán", "YEM": "Yemen", "JOR": "Jordania",
+    "LBN": "Líbano", "ISR": "Israel", "KWT": "Kuwait", "QAT": "Catar",
+    "AFG": "Afganistán", "PAK": "Pakistán", "IND": "India", "NPL": "Nepal",
+    "BTN": "Bután", "BGD": "Bangladés", "LKA": "Sri Lanka", "MMR": "Birmania",
+    "THA": "Tailandia", "LAO": "Laos", "KHM": "Camboya", "VNM": "Vietnam",
+    "MYS": "Malasia", "IDN": "Indonesia", "PHL": "Filipinas", "TWN": "Taiwán",
+    "CHN": "China", "MNG": "Mongolia", "KOR": "Corea del Sur", "PRK": "Corea del Norte",
+    "JPN": "Japón", "KAZ": "Kazajistán", "UZB": "Uzbekistán", "TKM": "Turkmenistán",
+    "KGZ": "Kirguistán", "TJK": "Tayikistán", "RUS": "Rusia",
     # Oceanía
     "AUS": "Australia", "NZL": "Nueva Zelanda", "PNG": "Papúa Nueva Guinea",
     "FJI": "Fiyi", "SLB": "Islas Salomón", "VUT": "Vanuatu", "NCL": "Nueva Caledonia",
@@ -123,7 +130,7 @@ def project_ring(
     bbox: tuple[float, float, float, float],
     w: float,
     h: float,
-    pad: float = 28.0,
+    pad: float = 34.0,
 ) -> str:
     if len(ring) < 3:
         return ""
@@ -195,7 +202,7 @@ def approx_centroid(
     min_lon, min_lat, max_lon, max_lat = bbox
     lon_span = max(max_lon - min_lon, 1e-6)
     lat_span = max(max_lat - min_lat, 1e-6)
-    scale = min((w - 56) / lon_span, (h - 56) / lat_span)
+    scale = min((w - 68) / lon_span, (h - 68) / lat_span)
     off_x = (w - lon_span * scale) / 2.0
     off_y = (h - lat_span * scale) / 2.0
 
@@ -264,9 +271,9 @@ def main() -> None:
 
             cx, cy = approx_centroid(geom, bbox, w, h)
             name = (
-                props.get("NAME_ES")
+                NAME_ES_FALLBACK.get(iso3)
+                or props.get("NAME_ES")
                 or props.get("NAME_LAT")
-                or NAME_ES_FALLBACK.get(iso3)
                 or props.get("NAME")
                 or iso3
             )
@@ -286,7 +293,10 @@ def main() -> None:
 
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(output, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    out_path.write_text(
+        json.dumps(output, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
     print(f"Generado: {out_path}")
 
 

@@ -95,7 +95,6 @@ function buildExtrusionSvg(region, continent, state, onSelect) {
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', `Mapa de ${region}`);
 
-  // Sombra proyectada sobre el fondo
   const shadowGroup = document.createElementNS(ns, 'g');
   shadowGroup.setAttribute('transform', 'translate(0,16)');
   shadowGroup.setAttribute('opacity', '0.32');
@@ -107,7 +106,6 @@ function buildExtrusionSvg(region, continent, state, onSelect) {
   }
   svg.append(shadowGroup);
 
-  // Grosor lateral extruido en bloque para mantener alineadas las fronteras
   const steps = 7;
   for (let s = steps; s >= 1; s--) {
     const layer = document.createElementNS(ns, 'g');
@@ -123,7 +121,6 @@ function buildExtrusionSvg(region, continent, state, onSelect) {
     svg.append(layer);
   }
 
-  // Superficie interactiva por país
   const surfaceGroup = document.createElementNS(ns, 'g');
   surfaceGroup.setAttribute('class', 'land');
 
@@ -151,7 +148,8 @@ function buildExtrusionSvg(region, continent, state, onSelect) {
     surfaceGroup.append(g);
 
     const label = document.createElementNS(ns, 'text');
-    label.setAttribute('class', `map-label status-${status}`);
+    const compact = item.name.length > 12;
+    label.setAttribute('class', `map-label status-${status}${compact ? ' is-compact' : ''}`);
     label.setAttribute('x', item.x);
     label.setAttribute('y', item.y);
     label.textContent = item.name;
@@ -202,10 +200,15 @@ export async function initMap() {
   }
 
   const state = loadState();
-  const regions = REGION_ORDER.filter(r => continentsData[r]?.shapes?.length);
+  const jsonRegions = Object.keys(continentsData).filter(
+    (r) => Array.isArray(continentsData[r]?.shapes) && continentsData[r].shapes.length > 0
+  );
+  const regions = [
+    ...REGION_ORDER.filter((r) => jsonRegions.includes(r)),
+    ...jsonRegions.filter((r) => !REGION_ORDER.includes(r))
+  ];
   let activeIndex = 0;
 
-  // Estado de zoom y paneo por lámina
   const viewTransforms = regions.map(() => ({ scale: 1, tx: 0, ty: 0 }));
 
   const clampPan = (sheet, vt) => {
@@ -244,7 +247,7 @@ export async function initMap() {
     const vt = viewTransforms[activeIndex];
     const sheet = deck.children[activeIndex];
     if (!vt || !sheet) return;
-    const next = typeof deltaOrExact === 'number' && deltaOrExact === 1
+    const next = deltaOrExact === 1
       ? 1
       : Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, vt.scale + deltaOrExact));
     vt.scale = Number(next.toFixed(2));
@@ -255,7 +258,6 @@ export async function initMap() {
     applyTransform(activeIndex);
   };
 
-  // Modal de país con estado, nota y fotos locales
   let dialog = document.getElementById('country-trip-dialog');
   if (!dialog) {
     dialog = document.createElement('dialog');
