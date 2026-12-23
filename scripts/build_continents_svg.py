@@ -21,13 +21,13 @@ REGIONS: dict[str, dict] = {
         },
     },
     "Centroamérica": {
-        "bbox": (-93.0, 7.0, -77.0, 19.0),
-        "viewBox": "0 0 600 420",
-        "codes": {"GTM", "BLZ", "HND", "SLV", "NIC", "CRI", "PAN"},
+        "bbox": (-93.0, 6.5, -59.0, 24.0),
+        "viewBox": "0 0 700 520",
+        "codes": {"GTM", "BLZ", "HND", "SLV", "NIC", "CRI", "PAN", "CUB", "JAM", "HTI", "DOM", "PRI", "BHS", "TTO", "BRB"},
     },
     "Norteamérica": {
-        "bbox": (-168.0, 14.0, -52.0, 83.0),
-        "viewBox": "0 0 640 500",
+        "bbox": (-170.0, 12.0, -10.0, 84.0),
+        "viewBox": "0 0 700 520",
         "codes": {"CAN", "USA", "MEX", "GRL"},
     },
     "Europa": {
@@ -65,7 +65,9 @@ NAME_ES_FALLBACK: dict[str, str] = {
     "ECU": "Ecuador", "VEN": "Venezuela", "GUY": "Guyana", "SUR": "Surinam", "GUF": "Guayana Francesa",
     # Centroamérica
     "GTM": "Guatemala", "BLZ": "Belice", "HND": "Honduras", "SLV": "El Salvador",
-    "NIC": "Nicaragua", "CRI": "Costa Rica", "PAN": "Panamá",
+    "NIC": "Nicaragua", "CRI": "Costa Rica", "PAN": "Panamá", "CUB": "Cuba",
+    "JAM": "Jamaica", "HTI": "Haití", "DOM": "República Dominicana", "PRI": "Puerto Rico",
+    "BHS": "Bahamas", 
     # Norteamérica
     "CAN": "Canadá", "USA": "Estados Unidos", "MEX": "México", "GRL": "Groenlandia",
     # Europa (ajustados)
