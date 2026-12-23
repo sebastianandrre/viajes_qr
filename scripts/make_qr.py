@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Genera un QR para el regalo.")
-    parser.add_argument("url", help="URL final (ej: https://regalo-valentina.vercel.app)")
+    parser.add_argument("url", help="URL final (ej: https://viajesqr.vercel.app)")
     parser.add_argument(
         "-o",
         "--out",
