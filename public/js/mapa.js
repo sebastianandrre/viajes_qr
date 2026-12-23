@@ -4,14 +4,9 @@ const REGION_ORDER = [
   'Sudamérica',
   'Centroamérica',
   'Norteamérica',
-  'Europa',
-  'África',
-  'Asia',
-  'Oceanía'
+  'Europa'
 ];
 
-// Siluetas esquemáticas de referencia para que el carril funcione de inmediato;
-// si pasas `countries` con `path` o `polygon` desde build_data.py, se usan esos.
 const DEFAULT_CONTINENTS = {
   Sudamérica: {
     viewBox: '0 0 420 520',
@@ -57,6 +52,8 @@ const DEFAULT_CONTINENTS = {
   }
 };
 
+let mounted = false;
+
 function loadState() {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
@@ -69,8 +66,45 @@ function saveState(state) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // Ignorar cuota llena en modo privado
+    // Ignorar en modo privado
   }
+}
+
+function ensureScaffold(panel) {
+  let regionsBar = panel.querySelector('.regions');
+  if (!regionsBar) {
+    regionsBar = document.createElement('div');
+    regionsBar.className = 'regions';
+    panel.querySelector('.map-note')?.after(regionsBar);
+  }
+
+  let stage = panel.querySelector('.map-stage');
+  if (!stage) {
+    stage = document.createElement('div');
+    stage.className = 'map-stage';
+    stage.innerHTML = `
+      <div class="map-paper">
+        <div id="continent-deck" class="continent-deck" aria-live="polite"></div>
+        <button id="prev-region-btn" class="region-arrow prev" type="button" aria-label="Continente anterior">←</button>
+        <button id="next-region-btn" class="region-arrow next" type="button" aria-label="Siguiente continente">→</button>
+      </div>`;
+    regionsBar.after(stage);
+  }
+
+  let directory = panel.querySelector('.countries-directory');
+  if (!directory) {
+    directory = document.createElement('div');
+    directory.className = 'countries-directory';
+    stage.after(directory);
+  }
+
+  return {
+    regionsBar,
+    deck: panel.querySelector('#continent-deck'),
+    prevBtn: panel.querySelector('#prev-region-btn'),
+    nextBtn: panel.querySelector('#next-region-btn'),
+    directory
+  };
 }
 
 function buildExtrusionSvg(region, continent, state, onSelect) {
@@ -106,7 +140,7 @@ function buildExtrusionSvg(region, continent, state, onSelect) {
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('d', item.d);
     countryG.append(path);
-    countryG.addEventListener('click', () => onSelect(item, region));
+    countryG.addEventListener('click', () => onSelect(item));
     surfaceGroup.append(countryG);
 
     const label = document.createElementNS(ns, 'text');
@@ -123,38 +157,39 @@ function buildExtrusionSvg(region, continent, state, onSelect) {
 }
 
 export function initMap() {
-  const regionsBar = document.querySelector('.regions');
-  const deck = document.getElementById('continent-deck');
-  const prevBtn = document.getElementById('prev-region-btn');
-  const nextBtn = document.getElementById('next-region-btn');
-  const directory = document.querySelector('.countries-directory');
-  if (!regionsBar || !deck || !directory) return;
+  const panel = document.getElementById('panel-mapa');
+  if (!panel) return;
+  if (mounted && panel.querySelector('.continent-sheet')) return;
 
+  const { regionsBar, deck, prevBtn, nextBtn, directory } = ensureScaffold(panel);
   const state = loadState();
   const regions = REGION_ORDER.filter(r => DEFAULT_CONTINENTS[r]);
   let activeIndex = 0;
 
-  // Modal sencillo para cambiar estado y nota por país
-  const dialog = document.createElement('dialog');
-  dialog.innerHTML = `
-    <div class="country-modal-head">
-      <span class="country-flag" id="m-flag"></span>
-      <h3 id="m-title"></h3>
-    </div>
-    <p class="confirm-question">¿Cómo marcamos este destino?</p>
-    <div class="confirm-actions">
-      <button type="button" data-status="none">Sin marcar</button>
-      <button type="button" data-status="wishlist">Pendiente</button>
-      <button type="button" data-status="visited">Visitado</button>
-    </div>
-    <label class="trip-note-label" for="m-note">Recuerdo o plan</label>
-    <textarea id="m-note" class="trip-note-input" rows="3" placeholder="Escribe una nota..."></textarea>
-    <div style="margin-top:.8rem;display:flex;gap:.5rem;justify-content:center">
-      <button type="button" id="m-save">Guardar</button>
-      <button type="button" id="m-close">Cerrar</button>
-    </div>
-  `;
-  document.body.append(dialog);
+  let dialog = document.getElementById('country-trip-dialog');
+  if (!dialog) {
+    dialog = document.createElement('dialog');
+    dialog.id = 'country-trip-dialog';
+    dialog.innerHTML = `
+      <div class="country-modal-head">
+        <span class="country-flag" id="m-flag"></span>
+        <h3 id="m-title"></h3>
+      </div>
+      <p class="confirm-question">¿Cómo marcamos este destino?</p>
+      <div class="confirm-actions">
+        <button type="button" data-status="none">Sin marcar</button>
+        <button type="button" data-status="wishlist">Pendiente</button>
+        <button type="button" data-status="visited">Visitado</button>
+      </div>
+      <label class="trip-note-label" for="m-note">Recuerdo o plan</label>
+      <textarea id="m-note" class="trip-note-input" rows="3" placeholder="Escribe una nota..."></textarea>
+      <div style="margin-top:.8rem;display:flex;gap:.5rem;justify-content:center">
+        <button type="button" id="m-save">Guardar</button>
+        <button type="button" id="m-close">Cerrar</button>
+      </div>
+    `;
+    document.body.append(dialog);
+  }
 
   let currentCode = null;
   const openCountryModal = (item) => {
@@ -184,6 +219,14 @@ export function initMap() {
     renderAll();
   };
 
+  const updateControls = () => {
+    regionsBar.querySelectorAll('button').forEach((btn, i) => {
+      btn.classList.toggle('on', i === activeIndex);
+    });
+    if (prevBtn) prevBtn.disabled = activeIndex === 0;
+    if (nextBtn) nextBtn.disabled = activeIndex === regions.length - 1;
+  };
+
   const goToRegion = (index, smooth = true) => {
     activeIndex = Math.max(0, Math.min(regions.length - 1, index));
     const sheet = deck.children[activeIndex];
@@ -191,14 +234,6 @@ export function initMap() {
       deck.scrollTo({ left: sheet.offsetLeft, behavior: smooth ? 'smooth' : 'auto' });
     }
     updateControls();
-  };
-
-  const updateControls = () => {
-    regionsBar.querySelectorAll('button').forEach((btn, i) => {
-      btn.classList.toggle('on', i === activeIndex);
-    });
-    if (prevBtn) prevBtn.disabled = activeIndex === 0;
-    if (nextBtn) nextBtn.disabled = activeIndex === regions.length - 1;
   };
 
   const renderAll = () => {
@@ -257,4 +292,10 @@ export function initMap() {
   }, { passive: true });
 
   renderAll();
+  mounted = true;
 }
+
+export const initMapa = initMap;
+export const renderMapa = initMap;
+export const mountMapa = initMap;
+export default initMap;
