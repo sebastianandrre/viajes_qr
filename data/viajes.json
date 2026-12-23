@@ -1,0 +1,54 @@
+{
+  "origin": "CL",
+  "regions_order": [
+    "Latinoamérica",
+    "Centroamérica y Caribe",
+    "Norteamérica",
+    "Europa",
+    "Asia",
+    "Oceanía",
+    "África"
+  ],
+  "countries": [
+    {
+      "code": "CL",
+      "name": "Chile",
+      "region": "Latinoamérica",
+      "status": "visited",
+      "routeOrder": 0,
+      "date": "2026-03-08",
+      "note": "Donde empezó todo.",
+      "photos": []
+    },
+    {
+      "code": "BR",
+      "name": "Brasil",
+      "region": "Latinoamérica",
+      "status": "wishlist",
+      "routeOrder": 1,
+      "date": null,
+      "note": "Decidido para nuestra próxima escapada.",
+      "photos": []
+    },
+    {
+      "code": "CR",
+      "name": "Costa Rica",
+      "region": "Centroamérica y Caribe",
+      "status": "wishlist",
+      "routeOrder": 2,
+      "date": null,
+      "note": "En la lista de sueños.",
+      "photos": []
+    },
+    {
+      "code": "CA",
+      "name": "Canadá",
+      "region": "Norteamérica",
+      "status": "unvisited",
+      "routeOrder": null,
+      "date": null,
+      "note": "",
+      "photos": []
+    }
+  ]
+}

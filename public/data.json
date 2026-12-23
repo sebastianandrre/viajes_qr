@@ -1,0 +1,66 @@
+{
+  "config": {
+    "from_name": "Sebastián",
+    "to_name": "Valentina",
+    "relationship_start": "2026-03-08T00:00:00-03:00",
+    "site_title": "Para Valentina, Te Amo",
+    "intro_cta": "Abrir mi regalo",
+    "theme": {
+      "accent": "#e11d48",
+      "background": "#0f0d13"
+    }
+  },
+  "carta_md": "Mi querida Valentina,\n\nFeliz Navidad. Quise armar este pequeño rincón digital para guardar algunos de nuestros momentos, recordarte cuánto te quiero y ver en tiempo real todo lo que hemos construido desde el 8 de marzo.\n\n[Escribe aquí tu carta; puedes editar este archivo libremente y volver a correr build_data.py]\n\nCon todo mi cariño,\nSebastián",
+  "photos": [],
+  "viajes": {
+    "regions_order": [
+      "Latinoamérica",
+      "Centroamérica y Caribe",
+      "Norteamérica",
+      "Europa",
+      "Asia",
+      "Oceanía",
+      "África"
+    ],
+    "countries": [
+      {
+        "code": "CL",
+        "name": "Chile",
+        "region": "Latinoamérica",
+        "status": "visited",
+        "date": "2026-03-08",
+        "note": "Donde empezó todo.",
+        "photos": [
+          "./fotos/assets/ejemplo-1.jpg"
+        ]
+      },
+      {
+        "code": "BR",
+        "name": "Brasil",
+        "region": "Latinoamérica",
+        "status": "wishlist",
+        "date": null,
+        "note": "Pendiente para escapada juntos.",
+        "photos": []
+      },
+      {
+        "code": "CR",
+        "name": "Costa Rica",
+        "region": "Centroamérica y Caribe",
+        "status": "wishlist",
+        "date": null,
+        "note": "",
+        "photos": []
+      },
+      {
+        "code": "CA",
+        "name": "Canadá",
+        "region": "Norteamérica",
+        "status": "unvisited",
+        "date": null,
+        "note": "",
+        "photos": []
+      }
+    ]
+  }
+}

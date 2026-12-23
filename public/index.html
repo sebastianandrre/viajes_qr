@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Para Valentina, Te Amo</title>
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <!-- Pantalla de entrada con ramo + mariposa -->
+    <section id="intro-screen" class="intro-screen" aria-label="Bienvenida">
+      <canvas id="intro-canvas"></canvas>
+      <div class="intro-overlay">
+        <p class="intro-kicker">Navidad · De Sebastián para Valentina</p>
+        <h1 id="intro-title">Un detalle para ti</h1>
+        <button id="open-gift-btn" class="btn-primary" type="button">
+          Abrir mi regalo
+        </button>
+      </div>
+    </section>
+
+    <!-- Aplicación principal -->
+    <main id="app-screen" class="app-screen hidden">
+      <header class="app-header">
+        <div>
+          <p class="eyebrow">Desde el 8 de marzo</p>
+          <h2 id="header-title">Sebastián &amp; Valentina</h2>
+        </div>
+        <button id="replay-intro-btn" class="btn-ghost" type="button">
+          Ver ramo
+        </button>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="Secciones del regalo">
+        <button class="tab active" data-tab="album" role="tab" aria-selected="true">
+          Álbum
+        </button>
+        <button class="tab" data-tab="mapa" role="tab" aria-selected="false">
+          Mapa
+        </button>
+        <button class="tab" data-tab="carta" role="tab" aria-selected="false">
+          Carta
+        </button>
+        <button class="tab" data-tab="contador" role="tab" aria-selected="false">
+          Contador
+        </button>
+      </nav>
+
+      <section id="panel-album" class="panel active" role="tabpanel">
+        <div id="album-grid" class="album-grid"></div>
+      </section>
+
+      <section id="panel-mapa" class="panel" role="tabpanel">
+        <h2>Nuestro viaje</h2>
+        <p class="map-note">Empieza en Chile. Toca un pin.</p>
+        <div class="regions"></div>
+        <div class="map-paper"></div>
+      </section>
+
+      <section id="panel-carta" class="panel" role="tabpanel">
+        <article id="carta-content" class="carta-card"></article>
+      </section>
+
+      <section id="panel-contador" class="panel" role="tabpanel">
+        <div class="counter-card">
+          <p class="counter-subtitle">Tiempo juntos</p>
+          <div id="counter-grid" class="counter-grid"></div>
+          <p id="counter-since" class="counter-since"></p>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
