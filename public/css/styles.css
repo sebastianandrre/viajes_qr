@@ -47,8 +47,9 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  min-height:calc(100dvh - 150px);
-  padding-inline:1rem;
+  width:100%;
+  min-height:calc(100dvh - 165px);
+  padding-inline:.5rem;
 }
 #panel-album .album-grid{
   width:100%;
@@ -64,12 +65,12 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
 #panel-album .album-book{
   width:min(100%,430px);
   margin-inline:auto;
-  display:flex;
-  justify-content:center;
+  display:block;
 }
 #panel-album .book{
   position:relative;
   width:100%;
+  min-width:0;
   min-height:480px;
   height:min(64dvh,585px);
   margin-inline:auto;
@@ -87,6 +88,9 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
   backface-visibility:hidden;
   -webkit-backface-visibility:hidden;
   transition:transform .65s cubic-bezier(.4,0,.2,1),opacity .25s ease;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
 }
 #panel-album .sheet.is-active{
   display:block;
@@ -145,6 +149,7 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
   display:flex;
   flex-direction:column;
   align-items:stretch;
+  min-width:0;
   background:#fff;
   color:var(--noche);
   padding:.42rem .42rem .65rem;

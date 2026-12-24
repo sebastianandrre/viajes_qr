@@ -2,7 +2,6 @@ const DATA_URLS = ['./data.json', './data/fotos/manifest.json'];
 const TOTAL_PHOTOS = 30;
 const PER_PAGE = 5;
 const LAYOUT_CLASSES = ['', 'layout-2', 'layout-3'];
-// Pon en true si quieres que el orden cambie en cada carga; en false respeta el orden del JSON/lista
 const SHUFFLE_ORDER = false;
 
 const DEFAULT_PHOTOS = Array.from({ length: TOTAL_PHOTOS }, (_, idx) => {
@@ -63,7 +62,7 @@ async function loadAlbumPhotos() {
           : null;
       if (list && list.length > 0) return list;
     } catch {
-      // Continuar con el siguiente origen o fallback
+      // Siguiente origen o fallback
     }
   }
   return DEFAULT_PHOTOS;
@@ -72,16 +71,12 @@ async function loadAlbumPhotos() {
 function normalizeAndOrderPhotos(rawPhotos) {
   const base = rawPhotos.length > 0 ? rawPhotos : DEFAULT_PHOTOS;
 
-  // Si alguna entrada trae `order` numérico, respétalo; si no, conserva el orden recibido
-  const withIndex = base.map((item, idx) => ({
-    item,
-    idx,
-    order: typeof item?.order === 'number' ? item.order : idx
-  }));
-
   const hasExplicitOrder = base.some((item) => typeof item?.order === 'number');
   const ordered = hasExplicitOrder
-    ? withIndex.sort((a, b) => a.order - b.order || a.idx - b.idx).map((x) => x.item)
+    ? base
+        .map((item, idx) => ({ item, idx, order: typeof item?.order === 'number' ? item.order : idx }))
+        .sort((a, b) => a.order - b.order || a.idx - b.idx)
+        .map((x) => x.item)
     : base;
 
   const finalList = SHUFFLE_ORDER ? shuffleArray(ordered) : ordered;
@@ -206,7 +201,7 @@ export async function initAlbum() {
       <button type="button" id="album-prev-btn">Anterior</button>
       <span class="book-indicator" id="album-indicator">Portada</span>
       <button type="button" id="album-next-btn">Siguiente</button>`;
-    book.after(nav);
+    book.parentElement?.append(nav) || book.after(nav);
   }
 
   const prevBtn = nav.querySelector('#album-prev-btn') || nav.firstElementChild;
@@ -220,7 +215,7 @@ export async function initAlbum() {
 
   const sheets = [];
 
-  // Portada centrada
+  // Portada
   const coverSheet = document.createElement('div');
   coverSheet.className = 'sheet is-active';
   coverSheet.innerHTML = `
@@ -231,7 +226,7 @@ export async function initAlbum() {
     </div>`;
   sheets.push(coverSheet);
 
-  // Hojas con las fotos en el orden resuelto
+  // Hojas 1..6
   pages.forEach((pageObj, pageIdx) => {
     const sheet = document.createElement('div');
     sheet.className = 'sheet';
@@ -285,7 +280,7 @@ export async function initAlbum() {
       sheet.style.opacity = isActive ? '1' : '0';
       sheet.style.visibility = isActive ? 'visible' : 'hidden';
       sheet.style.pointerEvents = isActive ? 'auto' : 'none';
-      sheet.style.transform = isTurned ? 'rotateY(-100deg)' : 'rotateY(0deg)';
+      sheet.style.transform = 'none';
       sheet.style.zIndex = isActive ? String(totalSheets + 2) : String(totalSheets - i);
     });
 
