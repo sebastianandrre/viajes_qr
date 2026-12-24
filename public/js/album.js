@@ -1,8 +1,8 @@
 const DATA_URLS = [
-  '/data.json',
   '/data/fotos/manifest.json',
-  './data.json',
-  './data/fotos/manifest.json'
+  './data/fotos/manifest.json',
+  '/data.json',
+  './data.json'
 ];
 const TOTAL_PHOTOS = 30;
 const PER_PAGE = 5;
@@ -52,6 +52,13 @@ function buildFallbackCandidates(src) {
     .map((ext) => `${base}.${ext}`);
 }
 
+function hasValidPhotoPaths(list) {
+  return Array.isArray(list) && list.some((item) => {
+    const raw = String(item?.src || item?.url || item?.path || item?.file || '').trim();
+    return raw.length > 0;
+  });
+}
+
 async function loadAlbumPhotos() {
   for (const url of DATA_URLS) {
     try {
@@ -63,7 +70,7 @@ async function loadAlbumPhotos() {
         : Array.isArray(data?.album)
           ? data.album
           : null;
-      if (list && list.length > 0) return list;
+      if (hasValidPhotoPaths(list)) return list;
     } catch {
       // Siguiente origen o fallback
     }
