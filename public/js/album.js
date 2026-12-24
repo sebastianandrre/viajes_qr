@@ -3,6 +3,7 @@ const TOTAL_PHOTOS = 30;
 const PER_PAGE = 5;
 const LAYOUT_CLASSES = ['', 'layout-2', 'layout-3'];
 const SHUFFLE_ORDER = false;
+const TURN_MS = 680;
 
 const DEFAULT_PHOTOS = Array.from({ length: TOTAL_PHOTOS }, (_, idx) => {
   const num = idx + 1;
@@ -70,7 +71,6 @@ async function loadAlbumPhotos() {
 
 function normalizeAndOrderPhotos(rawPhotos) {
   const base = rawPhotos.length > 0 ? rawPhotos : DEFAULT_PHOTOS;
-
   const hasExplicitOrder = base.some((item) => typeof item?.order === 'number');
   const ordered = hasExplicitOrder
     ? base
@@ -215,7 +215,6 @@ export async function initAlbum() {
 
   const sheets = [];
 
-  // Portada
   const coverSheet = document.createElement('div');
   coverSheet.className = 'sheet is-active';
   coverSheet.innerHTML = `
@@ -226,7 +225,6 @@ export async function initAlbum() {
     </div>`;
   sheets.push(coverSheet);
 
-  // Hojas 1..6
   pages.forEach((pageObj, pageIdx) => {
     const sheet = document.createElement('div');
     sheet.className = 'sheet';
@@ -269,20 +267,28 @@ export async function initAlbum() {
   book.replaceChildren(...sheets);
 
   let turnedCount = 0;
+  let turnTimer = null;
 
-  const syncBook = () => {
+  const syncBook = (prevIndex = turnedCount) => {
+    clearTimeout(turnTimer);
     sheets.forEach((sheet, i) => {
       const isActive = i === turnedCount;
       const isTurned = i < turnedCount;
+      const wasLeaving = i === prevIndex && prevIndex !== turnedCount;
+
       sheet.classList.toggle('is-active', isActive);
       sheet.classList.toggle('turned', isTurned);
-      sheet.style.display = isActive ? 'block' : 'none';
-      sheet.style.opacity = isActive ? '1' : '0';
-      sheet.style.visibility = isActive ? 'visible' : 'hidden';
-      sheet.style.pointerEvents = isActive ? 'auto' : 'none';
-      sheet.style.transform = 'none';
-      sheet.style.zIndex = isActive ? String(totalSheets + 2) : String(totalSheets - i);
+      sheet.classList.toggle('is-turning', wasLeaving);
+      sheet.style.zIndex = isActive
+        ? String(totalSheets + 2)
+        : wasLeaving
+          ? String(totalSheets + 1)
+          : String(totalSheets - i);
     });
+
+    turnTimer = setTimeout(() => {
+      sheets.forEach((sheet) => sheet.classList.remove('is-turning'));
+    }, TURN_MS);
 
     if (indicator) {
       indicator.textContent = turnedCount === 0
@@ -293,23 +299,16 @@ export async function initAlbum() {
     if (nextBtn) nextBtn.disabled = turnedCount >= totalSheets - 1;
   };
 
-  if (prevBtn) {
-    prevBtn.onclick = () => {
-      if (turnedCount > 0) {
-        turnedCount -= 1;
-        syncBook();
-      }
-    };
-  }
+  const goTo = (nextIndex) => {
+    const clamped = Math.max(0, Math.min(totalSheets - 1, nextIndex));
+    if (clamped === turnedCount) return;
+    const prev = turnedCount;
+    turnedCount = clamped;
+    syncBook(prev);
+  };
 
-  if (nextBtn) {
-    nextBtn.onclick = () => {
-      if (turnedCount < totalSheets - 1) {
-        turnedCount += 1;
-        syncBook();
-      }
-    };
-  }
+  if (prevBtn) prevBtn.onclick = () => goTo(turnedCount - 1);
+  if (nextBtn) nextBtn.onclick = () => goTo(turnedCount + 1);
 
   let touchStartX = 0;
   book.addEventListener('touchstart', (e) => {
@@ -320,16 +319,11 @@ export async function initAlbum() {
     const endX = e.changedTouches[0]?.clientX || 0;
     const dx = endX - touchStartX;
     if (Math.abs(dx) < 45) return;
-    if (dx < 0 && turnedCount < totalSheets - 1) {
-      turnedCount += 1;
-      syncBook();
-    } else if (dx > 0 && turnedCount > 0) {
-      turnedCount -= 1;
-      syncBook();
-    }
+    if (dx < 0) goTo(turnedCount + 1);
+    else goTo(turnedCount - 1);
   }, { passive: true });
 
-  syncBook();
+  syncBook(0);
 }
 
 export const initAlbumView = initAlbum;

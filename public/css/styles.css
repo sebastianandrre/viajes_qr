@@ -24,8 +24,19 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
 .app-header h2{margin:0;font-size:1.7rem;text-align:left}
 .eyebrow{color:var(--rosa);font-size:.88rem}
 .btn-ghost{background:none;color:var(--papel);border:1px solid #e39aaa66;padding:.55rem 1rem;min-height:44px;white-space:nowrap}
-.panel{display:none;animation:in .5s ease}
-.panel.active{display:block}
+
+/* Aislamiento estricto de paneles */
+.panel{display:none!important}
+.panel.active{display:block!important;animation:in .45s ease}
+#panel-album.active{
+  display:flex!important;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-height:calc(100dvh - 165px);
+  padding-inline:.5rem;
+}
 @keyframes in{from{opacity:0;filter:blur(6px)}}
 
 .tabs{position:fixed;z-index:20;left:50%;bottom:calc(.75rem + env(safe-area-inset-bottom));translate:-50%;display:flex;max-width:calc(100vw - 1.5rem);overflow-x:auto;scrollbar-width:none;padding:.3rem;border-radius:99px;background:#2d1120e6;border:1px solid #e39aaa44;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
@@ -41,16 +52,7 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
 .side-scroll-thumb{position:absolute;left:50%;top:0;width:18px;height:60px;translate:-50% 0;border-radius:999px;background:linear-gradient(180deg,var(--rosa),var(--papel));box-shadow:0 4px 14px rgba(0,0,0,.45);touch-action:none;cursor:grab}
 .side-scroll-rail.is-dragging .side-scroll-thumb{width:22px;cursor:grabbing}
 
-/* Álbum como libro centrado */
-#panel-album{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  width:100%;
-  min-height:calc(100dvh - 165px);
-  padding-inline:.5rem;
-}
+/* Álbum como libro centrado con giro 3D real */
 #panel-album .album-grid{
   width:100%;
   max-width:460px;
@@ -74,7 +76,8 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
   min-height:480px;
   height:min(64dvh,585px);
   margin-inline:auto;
-  perspective:1800px;
+  perspective:2000px;
+  transform-style:preserve-3d;
   touch-action:pan-y;
   overflow:visible;
 }
@@ -87,17 +90,29 @@ button{font:600 1rem Karla,system-ui,sans-serif;cursor:pointer;border:0;border-r
   transform-origin:left center;
   backface-visibility:hidden;
   -webkit-backface-visibility:hidden;
-  transition:transform .65s cubic-bezier(.4,0,.2,1),opacity .25s ease;
+  transition:transform .68s cubic-bezier(.35,.05,.2,1),opacity .28s ease,visibility 0s linear .34s;
   opacity:0;
   visibility:hidden;
   pointer-events:none;
+  transform:rotateY(18deg) scale(.985);
 }
 #panel-album .sheet.is-active{
-  display:block;
   opacity:1;
   visibility:visible;
   pointer-events:auto;
-  transform:rotateY(0deg);
+  transform:rotateY(0deg) scale(1);
+  transition:transform .68s cubic-bezier(.35,.05,.2,1),opacity .2s ease,visibility 0s;
+}
+#panel-album .sheet.turned{
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transform:rotateY(-115deg);
+}
+#panel-album .sheet.is-turning{
+  opacity:1;
+  visibility:visible;
+  transition:transform .68s cubic-bezier(.35,.05,.2,1),opacity .45s ease,visibility 0s;
 }
 #panel-album .cover{
   height:100%;
