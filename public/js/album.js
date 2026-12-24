@@ -1,4 +1,9 @@
-const DATA_URLS = ['./data.json', './data/fotos/manifest.json'];
+const DATA_URLS = [
+  '/data.json',
+  '/data/fotos/manifest.json',
+  './data.json',
+  './data/fotos/manifest.json'
+];
 const TOTAL_PHOTOS = 30;
 const PER_PAGE = 5;
 const LAYOUT_CLASSES = ['', 'layout-2', 'layout-3'];
@@ -11,7 +16,8 @@ const DEFAULT_PHOTOS = Array.from({ length: TOTAL_PHOTOS }, (_, idx) => {
   const ext = num <= 15 ? 'jpg' : 'jpeg';
   return {
     file: `album/foto-${padded}.${ext}`,
-    caption: `Recuerdo ${num}`
+    caption: `Recuerdo ${num}`,
+    page: Math.floor(idx / PER_PAGE) + 1
   };
 });
 
@@ -27,16 +33,12 @@ function shuffleArray(list) {
 function resolvePhotoSrc(entry) {
   const raw = String(entry?.src || entry?.url || entry?.path || entry?.file || '').trim();
   if (!raw) return '';
-  if (
-    raw.startsWith('http://') ||
-    raw.startsWith('https://') ||
-    raw.startsWith('data:') ||
-    raw.startsWith('/') ||
-    raw.startsWith('./')
-  ) {
+  if (raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('data:')) {
     return raw;
   }
-  return `./fotos/${raw.replace(/^\/+/, '')}`;
+  const clean = raw.replace(/^(\.\/|\/)+/, '');
+  if (clean.startsWith('fotos/')) return `/${clean}`;
+  return `/fotos/${clean}`;
 }
 
 function buildFallbackCandidates(src) {
@@ -83,11 +85,28 @@ function normalizeAndOrderPhotos(rawPhotos) {
 
   return finalList.map((item, idx) => ({
     src: resolvePhotoSrc(item),
-    caption: String(item?.caption || `Recuerdo ${idx + 1}`).trim()
+    caption: String(item?.caption || `Recuerdo ${idx + 1}`).trim(),
+    page: Number(item?.page) > 0 ? Math.floor(Number(item.page)) : undefined
   }));
 }
 
 function groupIntoPages(photos) {
+  const hasExplicitPages = photos.some((p) => typeof p.page === 'number');
+  if (hasExplicitPages) {
+    const map = new Map();
+    photos.forEach((photo, idx) => {
+      const pageNum = photo.page || Math.floor(idx / PER_PAGE) + 1;
+      if (!map.has(pageNum)) map.set(pageNum, []);
+      map.get(pageNum).push(photo);
+    });
+    const maxPage = Math.max(Math.ceil(TOTAL_PHOTOS / PER_PAGE), ...Array.from(map.keys()));
+    const pages = [];
+    for (let p = 1; p <= maxPage; p += 1) {
+      pages.push({ page: p, items: map.get(p) || [] });
+    }
+    return pages;
+  }
+
   const totalPages = Math.max(1, Math.ceil(photos.length / PER_PAGE));
   const pages = [];
   for (let p = 0; p < totalPages; p += 1) {
